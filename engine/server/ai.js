@@ -128,11 +128,11 @@ export const systemText = (text) => `${RULES}\n\nThe notes: ${text.course}, ${te
 
 /* ---------- the call: the provider's own event stream goes on to the browser untouched (engine/theme/ask.js reads both kinds) ---------- */
 // ANTHROPIC_BASE_URL and OPENAI_BASE_URL are for engine/test/models.mjs
-export async function stream(env, { key, model }, system, messages) {
+export async function stream(env, { key, model }, system, messages, { effort = "medium", most = 16000, cache = "all" } = {}) { // cache "system": single questions under the same rules
   if (model.provider === "openai") {
     const r = await fetch(`${env.OPENAI_BASE_URL || "https://api.openai.com"}/v1/responses`, {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: model.id, instructions: system, input: messages, reasoning: { effort: "medium" }, max_output_tokens: 16000, stream: true, store: false }),
+      body: JSON.stringify({ model: model.id, instructions: system, input: messages, reasoning: { effort }, max_output_tokens: most, stream: true, store: false }),
     });
     if (r.ok) return { body: r.body };
     const e = (await r.json().catch(() => ({})))?.error || {};
@@ -140,7 +140,7 @@ export async function stream(env, { key, model }, system, messages) {
   }
   const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded with the first question, not with every page
   const client = new Anthropic({ apiKey: key, maxRetries: 1, ...(env.ANTHROPIC_BASE_URL && { baseURL: env.ANTHROPIC_BASE_URL }) });
-  const ask = { model: model.id, max_tokens: 16000, system, messages, output_config: { effort: "medium" }, cache_control: { type: "ephemeral" }, stream: true };
+  const ask = { model: model.id, max_tokens: most, messages, output_config: { effort }, stream: true, ...(cache === "all" ? { system, cache_control: { type: "ephemeral" } } : { system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }) };
   try {
     const call = model.fallbacks ? client.beta.messages.create({ ...ask, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }) : client.messages.create(ask);
     return { body: (await call.asResponse()).body };

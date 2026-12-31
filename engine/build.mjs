@@ -25,10 +25,15 @@ const hash = (f) => crypto.createHash("sha1").update(fs.readFileSync(f)).digest(
 const site = loadSite(), ASK = site.access !== "open"; // the question window needs an account
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(THEME, DIST, { recursive: true, filter: (f) => !/theme[\\/](figures|(pdf|signin|settings)\.html)/.test(f) });
-for (const f of ["og.jpg", "favicon.ico", "favicon-32.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]) { // the owner's own pictures win
-  const own = path.join(ROOT, "assets", f);
-  if (fs.existsSync(own)) fs.copyFileSync(own, path.join(DIST, f));
-}
+const PICTURES = ["og.jpg", "favicon.svg", "favicon.ico", "favicon-32.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const ownPicture = (f) => fs.existsSync(path.join(ROOT, "assets", f)); // the owner's own pictures win, and ours do not stand beside them
+for (const f of PICTURES) if (ownPicture(f)) fs.copyFileSync(path.join(ROOT, "assets", f), path.join(DIST, f));
+if (ownPicture("favicon.ico") && !ownPicture("favicon.svg")) fs.rmSync(path.join(DIST, "favicon.svg"));
+if (ownPicture("icon-512.png") && !ownPicture("icon-maskable-512.png")) fs.rmSync(path.join(DIST, "icon-maskable-512.png"));
+const there = (f) => fs.existsSync(path.join(DIST, f)), pic = (f) => `/${f}?v=${hash(path.join(DIST, f))}`; // a new picture has a new address: browsers keep icons for months
+const ICONS = `<link rel="icon" href="${pic("favicon.ico")}" sizes="32x32">
+${there("favicon.svg") ? `<link rel="icon" href="${pic("favicon.svg")}" type="image/svg+xml">\n` : ""}<link rel="apple-touch-icon" sizes="180x180" href="${pic("apple-touch-icon.png")}">
+`;
 const katexDir = path.dirname(createRequire(import.meta.url).resolve("katex/dist/katex.min.css"));
 fs.cpSync(path.join(katexDir, "fonts"), path.join(DIST, "katex/fonts"), { recursive: true, filter: (f) => !/\.(ttf|woff)$/.test(f) });
 fs.copyFileSync(path.join(katexDir, "katex.min.css"), path.join(DIST, "katex/katex.min.css"));
@@ -51,10 +56,9 @@ function shell({ title, lang = "ko", body, math = false, script = false, cls = "
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="icon" href="/favicon.ico" sizes="48x48 32x32 16x16">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+${ICONS}<link rel="manifest" href="/site.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${esc(site.name)}">
 ${head === HW ? "" : head}<link rel="stylesheet" href="/fonts/pretendard.css">
 ${math ? '<link rel="stylesheet" href="/katex/katex.min.css">\n' : ""}<link rel="stylesheet" href="/style.css?v=${V["style.css"]}">
 ${cls === "reading" ? `<link rel="stylesheet" href="/read.css?v=${V["read.css"]}">\n` : ""}${math ? `<script src="/lib/macros.js" defer></script>\n<script src="/copy.js?v=${V["copy.js"]}" defer></script>\n` : ""}${script ? `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n<script src="/read.js?v=${V["read.js"]}" defer></script>\n${ASK ? `<link rel="stylesheet" href="/ask.css?v=${V["ask.css"]}">\n<script src="/ask.js?v=${V["ask.js"]}" data-text="text.json" defer></script>\n` : ""}` : ""}${head === HW ? HW : ""}</head>
@@ -244,9 +248,10 @@ if (site.books.length) {
   }
   sections.splice(1, 0, { id: "books", title: "교재", cards: site.books.map((b) => card(b.url, b, b.name, b.note || "")) });
 }
-const og = { "og:type": "website", "og:locale": "ko_KR", "og:site_name": site.name, "og:url": `${site.origin}/`, "og:title": site.name, "og:description": "학기별 과목 강의노트",
+const ABOUT = site.access === "open" ? "학기별 강의노트와 문제풀이" : "학기별 강의노트와 문제풀이. 초대받은 학교 메일로 로그인해서 읽습니다.";
+const og = { "og:type": "website", "og:locale": "ko_KR", "og:site_name": site.name, "og:url": `${site.origin}/`, "og:title": site.name, "og:description": ABOUT,
   "og:image": `${site.origin}/og.jpg?v=${hash(path.join(DIST, "og.jpg"))}`, "og:image:type": "image/jpeg", "og:image:width": "2400", "og:image:height": "1260", "og:image:alt": site.name };
-const ogHead = Object.entries(og).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">\n`).join("") + `<meta name="twitter:card" content="summary_large_image">\n<meta name="apple-mobile-web-app-title" content="${esc(site.name)}">\n`;
+const ogHead = Object.entries(og).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">\n`).join("") + `<meta name="twitter:card" content="summary_large_image">\n`;
 // "/" for guests, "/me/" for the owner (the server answers the owner's "/" with it): the same page and what only the owner sees
 const soon = overview(kit, site.terms.flatMap((t) => t.courses));
 for (const mine of [false, true]) {
@@ -259,12 +264,19 @@ write("signin.html", shell({ title: site.name, cls: "home signin", head: ogHead,
 write("settings/index.html", shell({ title: "설정", cls: "home settings", body: fs.readFileSync(path.join(THEME, "settings.html"), "utf8") }));
 // files without content skip the server and its daily count of requests. Whole names only: "/fonts/*" would let
 // "/fonts/..%2fme/…" past the door (engine/test/door.mjs)
-write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/pretendard.css", "/katex/katex.min.css", "/style.css", "/read.css", "/read.js", "/settings.js", "/ask.js", "/ask.css", "/pages.js", "/keep.js", "/copy.js", "/hw.js", "/hw.css", "/lib/katex.min.js", "/lib/markdown-it.min.js", "/lib/macros.js", "/build.json", "/robots.txt", "/site.webmanifest", "/og.jpg", "/favicon.ico", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"] }));
-write("site.webmanifest", JSON.stringify({ name: site.name, short_name: site.name, start_url: "/", scope: "/", display: "browser", background_color: "#ffffff", theme_color: "#ffffff", icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png" })) }));
+write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/pretendard.css", "/katex/katex.min.css", "/style.css", "/read.css", "/read.js", "/settings.js", "/ask.js", "/ask.css", "/pages.js", "/keep.js", "/copy.js", "/hw.js", "/hw.css", "/lib/katex.min.js", "/lib/markdown-it.min.js", "/lib/macros.js", "/build.json", "/robots.txt", "/site.webmanifest", ...PICTURES.filter(there).map((f) => `/${f}`)] }));
+write("site.webmanifest", JSON.stringify({ id: "/", name: site.name, short_name: site.name, description: "학기별 강의노트와 문제풀이", lang: "ko", start_url: "/", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff",
+  icons: [["icon-192.png", 192, "any"], ["icon-512.png", 512, "any"], ["icon-maskable-512.png", 512, "maskable"]].filter(([f]) => there(f)).map(([f, s, purpose]) => ({ src: pic(f), sizes: `${s}x${s}`, type: "image/png", purpose })) }));
 write("_redirects", [...site.terms.flatMap((t) => [`/${t.id} / 302`, `/${t.id}/ / 302`]), "/hw /me/hw/ 302", "/hw/ /me/hw/ 302"].join("\n") + "\n");
 let commit = process.env.CF_PAGES_COMMIT_SHA || "";
 if (!commit) try { commit = execFileSync("git", ["-C", ROOT, "rev-parse", "HEAD"], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { /* not a repository yet */ }
 write("build.json", JSON.stringify({ commit }));
+// the viewers are taken as they are and know nothing of this site: they get its icons and, where it runs as an app on a phone, which has no back button, a way home
+const HOME = `<script>if(navigator.standalone||matchMedia("(display-mode: standalone)").matches)addEventListener("DOMContentLoaded",function(){var b=document.querySelector("#bar,.brand"),a=document.createElement("a"),s=document.createElement("style");if(!b||document.querySelector('a[href="/"]'))return;a.href="/";a.id="apphome";a.setAttribute("aria-label","처음으로");s.textContent="#apphome{flex:none;align-self:center;display:grid;place-items:center;width:36px;height:44px;margin:-10px 0;color:inherit;border:0;text-decoration:none}@media(max-width:640px){#bar #title{display:none}}";a.innerHTML='<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';document.head.append(s);b.prepend(a)})</script>\n`;
+for (const f of fs.readdirSync(DIST, { recursive: true }).map(String).filter((f) => /(^|[\\/])index\.html$/.test(f))) {
+  const html = fs.readFileSync(path.join(DIST, f), "utf8");
+  if (!html.includes('rel="icon"')) write(f, html.replace(/<\/head>/i, (s) => ICONS + HOME + s));
+}
 
 /* ---------- Cloudflare Pages limits (checked 2026-12-31): 25 MiB a file, 20,000 files on the free plan ---------- */
 const files = fs.readdirSync(DIST, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath || f.path, f.name));

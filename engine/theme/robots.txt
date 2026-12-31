@@ -1,2 +1,12 @@
+# Link previews (KakaoTalk and other messengers) may read the sign-in page and its picture. Nothing else is crawled,
+# and every page also says noindex, so nothing shows up in a search.
+User-agent: kakaotalk-scrap
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+Allow: /
+
 User-agent: *
 Disallow: /

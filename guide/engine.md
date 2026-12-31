@@ -52,3 +52,5 @@ Cloudflare bundles `functions/` with an old esbuild: no import attributes. A liv
 Look: white paper, black ink, one blue (`--c`); Pretendard; no boxes, shadows, badges, numbers as ornament. Lines only where a list or table needs them. Both colour schemes come from the variables, so never write a colour elsewhere.
 
 Before publishing a change: lecture, course and first page at 1280 and 390 px, light and dark, with a long formula, an open solution and the contents open; `NOTES_ROOT=<folder>` builds another content folder for tests. Own icons or link picture: same file names in `assets/`.
+
+Icons and link preview: `engine/tools/art/icon.svg` (app, Home Screen), `theme/favicon.svg` (tab: heavier lines, light and dark), `art/og.html` (link picture); after a change `node engine/tools/art.mjs`. KakaoTalk may show only the middle square of the link picture, so the title and one drawing fit in there. The preview is the same for every address: it must not tell a stranger which courses there are. The site opens as an app of its own (`display: standalone`); a viewer without a link to "/" gets a way home there (`HOME` in `build.mjs`).

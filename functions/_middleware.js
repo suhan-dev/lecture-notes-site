@@ -4,7 +4,7 @@
 import site from "../site.json";
 import { AUTH_PATH, NONCE, cleanPath, currentUser, endSession, googleUrl, isMine, missing, nonceCookie, randomToken, readCookie, sessionCookie, startSession, verifyIdToken } from "../engine/server/auth.js";
 
-const PUBLIC = /^\/(robots\.txt|build\.json|site\.webmanifest|favicon\.ico|og\.jpg|(favicon|icon|apple-touch-icon)[a-z0-9-]*\.png|(style|read|settings|ask|pages|keep|copy|hw)\.(css|js)|fonts\/.*|katex\/.*|lib\/.*)$/;
+const PUBLIC = /^\/(robots\.txt|build\.json|site\.webmanifest|favicon\.(ico|svg)|og\.jpg|(favicon|icon|apple-touch-icon)[a-z0-9-]*\.png|(style|read|settings|ask|pages|keep|copy|hw)\.(css|js)|fonts\/.*|katex\/.*|lib\/.*)$/;
 const TEXT = {
   denied: "초대받은 계정이 아닙니다. 사이트 주인에게 초대를 부탁하고, 초대받은 학교 메일로 로그인하세요.",
   again: "로그인하지 못했습니다. 다시 시도하세요.",

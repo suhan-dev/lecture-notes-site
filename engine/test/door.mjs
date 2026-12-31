@@ -36,6 +36,9 @@ for (const [who, token] of [["nobody", ""], ["a made-up cookie", cookie()], ["an
   assert.equal((await api("/api/members", token, "POST", { emails: "x" })).status, 401);
 }
 assert.match((await get("/build.json")).text, /commit/);
+// link previews and icons are for everybody: a phone fetches them without the session, a messenger before anybody signs in
+for (const p of ["/favicon.ico", "/favicon.svg", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/og.jpg", "/site.webmanifest", "/robots.txt"]) assert.equal((await get(p, "", { headers: { "Sec-Fetch-Dest": "image" } })).status, 200, p);
+assert.match((await get("/2027-1/mechanics/", "", { headers: { "Sec-Fetch-Dest": "" } })).text, /property="og:image"/);
 
 // the owner invites
 let r = await get("/", owner);

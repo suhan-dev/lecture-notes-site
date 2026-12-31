@@ -1,0 +1,7 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<style>@media (prefers-color-scheme:dark){.i{stroke:#f5f5f7}.c{stroke:#4ba3ff}}</style>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="i" stroke="#1d1d1f" stroke-width="52" d="M256 118C212 78 140 66 60 68Q40 68 40 88V392Q40 412 60 412C140 410 212 422 256 462C300 422 372 410 452 412Q472 412 472 392V88Q472 68 452 68C372 66 300 78 256 118Z"/>
+<path class="c" stroke="#0071e3" stroke-width="56" d="M136 262.0C156.0 222.2 176.0 186.0 196.0 186.0C216.0 186.0 236.0 222.2 256.0 262.0C276.0 301.8 296.0 338.0 316.0 338.0C336.0 338.0 356.0 301.8 376.0 262.0"/>
+</g>
+</svg>
