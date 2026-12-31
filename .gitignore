@@ -1,0 +1,10 @@
+dist/
+node_modules/
+.env
+.DS_Store
+__pycache__/
+preview/
+.wrangler/
+# course material (slides, textbooks, exams) never goes on the site
+sources/
+courses/*/*/homework/files/

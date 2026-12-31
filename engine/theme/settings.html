@@ -1,0 +1,28 @@
+<main>
+<header><h1>설정</h1><a href="/">과목으로</a></header>
+<section class="set" id="account">
+<h2>계정</h2>
+<div><p id="email">&nbsp;</p><p><a href="/__logout">로그아웃</a></p></div>
+</section>
+<section class="set" id="guests" hidden>
+<h2>초대</h2>
+<div>
+<p>여기 적은 계정만 사이트에 들어옵니다.</p>
+<form id="invite"><label class="vh" for="emails">초대할 메일</label><input id="emails" name="emails" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email"><button>초대</button></form>
+<p id="note" role="status"></p>
+<ul id="list"></ul>
+</div>
+</section>
+<section class="set" id="ai" hidden>
+<h2>질문</h2>
+<div>
+<p>노트를 읽다가 묻는 기능입니다. 답은 여기서 고른 모델이 씁니다.</p>
+<p class="pick"><label class="vh" for="model">모델</label><select id="model"></select></p>
+<p id="share"></p>
+<div id="keys"></div>
+<p id="ainote" role="status"></p>
+<p><button id="wipe" type="button">지난 대화 모두 지우기</button></p>
+</div>
+</section>
+</main>
+<script src="/settings.js" defer></script>

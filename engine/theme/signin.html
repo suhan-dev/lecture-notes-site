@@ -1,0 +1,28 @@
+<main>
+<header><h1>%NAME%</h1></header>
+<div class="door">
+<div>%FIG%</div>
+<div>
+<a class="pill" id="go" href="%HREF%"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.87 2.69-6.62z"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.8.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z"/><path d="M3.96 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3-2.33z"/><path d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg><span>Google로 로그인</span></a>
+<p id="msg" role="alert">%MSG%</p>
+<p id="hint">초대받은 학교 메일로 들어옵니다.</p>
+</div>
+</div>
+</main>
+<script>
+(function () {
+  var a = document.getElementById("go"), hint = document.getElementById("hint"), ua = navigator.userAgent;
+  if (!a.getAttribute("href")) { a.hidden = hint.hidden = true; return; }
+  // Google does not sign anybody in inside KakaoTalk and other apps' own browsers
+  var ios = /iPhone|iPad|iPod/.test(ua), where = ios ? "Safari" : "브라우저";
+  if (/KAKAOTALK/i.test(ua)) {
+    a.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.origin + "/");
+    a.querySelector("svg").remove();
+    a.querySelector("span").textContent = where + "로 열기";
+    hint.textContent = "카카오톡 안에서는 Google 로그인이 되지 않습니다.";
+  } else if (/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)) {
+    a.hidden = true;
+    hint.textContent = "이 앱 안에서는 Google 로그인이 되지 않습니다. " + where + "에서 여세요.";
+  }
+})();
+</script>

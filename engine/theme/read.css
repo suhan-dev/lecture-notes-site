@@ -1,0 +1,156 @@
+/* Course page and notes. Loaded after style.css, which holds the colours and the .fig classes. */
+.reading{--sep:rgba(60,60,67,.18); --ink2:#333336; --bad:#d70015; --bar:52px}
+@media (prefers-color-scheme:dark){.reading{--sep:rgba(255,255,255,.16); --ink2:#dcdce0; --bad:#ff453a}}
+.reading a{color:var(--c); text-decoration:none}
+@media (hover:hover){.reading a:hover{text-decoration:underline; text-underline-offset:3px}}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--c) 55%,transparent); outline-offset:2px; border-radius:2px}
+
+/* bar */
+.bar{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:18px; height:var(--bar);
+  padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left)); background:var(--paper); border-bottom:.5px solid var(--sep); font-size:14px}
+.crumbs{display:flex; gap:18px; min-width:0; margin-right:auto; white-space:nowrap}
+.crumbs a{color:var(--ink3); padding:12px 0}
+.crumbs a:last-child{color:var(--ink); font-weight:600; overflow:hidden; text-overflow:ellipsis}
+.langs{display:flex; gap:14px; white-space:nowrap}
+.langs b{font-weight:600}
+.langs a{color:var(--ink3)}
+.langs>*{padding:12px 0}
+.toc-btn,.ask-btn{order:3; margin:0; padding:10px 0; border:0; background:none; color:var(--c); font:inherit; white-space:nowrap; cursor:pointer}
+.toc-btn{display:none}
+.ask-btn{order:4; font-weight:600}
+
+/* two columns: contents, text */
+.read{display:grid; grid-template-columns:260px minmax(0,44rem); column-gap:64px; justify-content:center; padding:0 32px}
+#toc{position:sticky; top:var(--bar); align-self:start; max-height:calc(100vh - var(--bar)); overflow-y:auto; overscroll-behavior:contain; padding:56px 0 40px; font-size:13.5px; line-height:1.45; scrollbar-width:thin}
+#toc ol{list-style:none; margin:0; padding:0}
+#toc ol ol{display:none}
+#toc li.open>ol{display:block}
+#toc a{display:grid; grid-template-columns:2.6em minmax(0,1fr); padding:5px 0; color:var(--ink3); text-decoration:none}
+#toc ol ol a{grid-template-columns:3em minmax(0,1fr); padding-left:2.6em}
+#toc .n{font-variant-numeric:tabular-nums}
+#toc a.on{color:var(--ink); font-weight:600}
+@media (hover:hover){#toc a:hover{color:var(--ink)}}
+.scrim{position:fixed; inset:0; z-index:6; background:rgba(0,0,0,.3)}
+
+/* text */
+.doc{max-width:none; margin:0; padding:56px 0 96px; font-size:17px; line-height:1.8; letter-spacing:-.008em; color:var(--ink2); word-break:keep-all; overflow-wrap:break-word}
+.doc:lang(en){line-height:1.68; letter-spacing:-.004em}
+.head{margin-bottom:36px}
+.head p{display:flex; gap:12px; margin:0 0 8px; font-size:15px; color:var(--ink3)}
+.head h1{margin:0; font-size:36px; line-height:1.25; font-weight:700; letter-spacing:-.032em; color:var(--ink); text-wrap:balance}
+.doc p{margin:0 0 14px}
+.doc h2{margin:60px 0 16px; font-size:25px; line-height:1.35; font-weight:700; letter-spacing:-.026em; color:var(--ink)}
+.doc h3{margin:38px 0 10px; font-size:19px; line-height:1.45; font-weight:600; letter-spacing:-.02em; color:var(--ink)}
+.hn{margin-right:.35em; color:var(--ink3); font-weight:500; font-variant-numeric:tabular-nums}
+.doc :is(h2,h3,.eq,figure,.blk,[id]){scroll-margin-top:calc(var(--bar) + 20px)}
+.doc ul,.doc ol{margin:0 0 14px; padding-left:1.5em}
+.doc li{margin:4px 0}
+.doc li>p{margin:0}
+.doc strong{color:var(--ink); font-weight:600}
+.doc code{font:.88em ui-monospace,"SF Mono",Menlo,Consolas,monospace; color:var(--ink)}
+.doc pre{margin:20px 0; padding:2px 0 2px 18px; border-left:1.5px solid var(--sep); overflow-x:auto; line-height:1.6; font-size:15px}
+.doc blockquote{margin:20px 0; padding-left:18px; border-left:1.5px solid var(--sep)}
+.tbl{margin:22px 0; overflow-x:auto}
+.doc table{border-collapse:collapse; font-size:15.5px; line-height:1.6; font-variant-numeric:tabular-nums}
+.doc th,.doc td{padding:7px 24px 7px 0; text-align:left; vertical-align:top; border-bottom:.5px solid var(--sep)}
+.doc th{color:var(--ink); font-weight:600; border-bottom-width:1px}
+.xref,.nb{white-space:nowrap}
+.bad{color:var(--bad)}
+
+/* a formula scrolls in its own box; its number stays at the right edge */
+.eq{display:grid; grid-template-columns:3.4em minmax(0,1fr) 3.4em; align-items:center; margin:20px 0; color:var(--ink)}
+.eq-m{grid-column:2; overflow-x:auto; overflow-y:hidden; padding:4px 0; scrollbar-width:none}
+.eq-m::-webkit-scrollbar{display:none}
+.eq-n{grid-column:3; justify-self:end; font-variant-numeric:tabular-nums}
+.eq .katex-display{margin:0}
+.eq .katex-display>.katex{white-space:nowrap}
+.katex{font-size:1.14em}
+.katex .cjk_fallback{font-family:"Pretendard Variable",Pretendard,sans-serif; font-size:.88em}
+.eq-m.cut{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+
+/* definition, theorem, proof, example, problem, remark, solution */
+.blk{margin:26px 0; padding-left:20px; border-left:1.5px solid var(--sep)}
+.blk.definition,.blk.theorem{border-left-color:var(--c)}
+.blk>:last-child{margin-bottom:0}
+.blk-h{margin:0 0 6px; color:var(--ink)}
+.blk-h b{font-weight:600; margin-right:.35em}
+/* a solution behind its button; both words lie on top of each other, so that nothing moves when it opens */
+.blk.solution{margin:14px 0; border-left-color:transparent; padding-left:0}
+.blk.solution.open{margin:20px 0 26px; border-left-color:var(--sep); padding-left:20px}
+.sol{display:inline-grid; margin:0; padding:8px 0; border:0; background:none; color:var(--c); font:inherit; font-weight:600; text-align:left; cursor:pointer; -webkit-user-select:none; user-select:none}
+.sol span{grid-area:1/1}
+.sol[aria-expanded=false] span+span,.sol[aria-expanded=true] span:first-child{visibility:hidden}
+.solution small{margin-left:.9em; font-size:.86em; color:var(--ink3)}
+.sol-body>:last-child{margin-bottom:0}
+
+/* figures */
+.doc figure{margin:34px 0; text-align:center}
+.doc figure .fig{width:min(100%,480px); margin:0 auto; --w:1.6; color:var(--ink)}
+.doc figure img{max-width:100%; height:auto}
+/* a picture cut out of a PDF carries the original's black lines, so it keeps its white paper in the dark too */
+.doc figure img.cut{background:#fff; padding:8px; border-radius:6px}
+.doc figcaption{max-width:34rem; margin:14px auto 0; font-size:15px; line-height:1.6; color:var(--ink3); text-wrap:balance}
+.doc figcaption b{color:var(--ink); font-weight:600; margin-right:.25em}
+
+.pn{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:84px; padding-top:22px; border-top:.5px solid var(--sep); line-height:1.5}
+.pn small{display:block; font-size:14px; color:var(--ink3)}
+.pn:empty{display:none}
+.pn .next{grid-column:2; text-align:right}
+
+/* course page */
+.course-page{max-width:44rem; margin:0 auto; padding:44px 24px 96px}
+.course-page header{margin-bottom:44px}
+.course-page header .fig{width:240px; margin:0 0 18px -40px; --w:1.7}
+.course-page h1{margin:0; font-size:36px; letter-spacing:-.032em}
+.course-page header p{margin:4px 0 0; color:var(--ink3); font-size:16px}
+.course-page h2{margin:40px 0 6px; font-size:17px}
+.rows{list-style:none; margin:0; padding:0; border-top:.5px solid var(--sep)}
+.rows a{display:flex; gap:16px; align-items:baseline; padding:13px 0; border-bottom:.5px solid var(--sep); color:var(--ink); font-size:17px; line-height:1.45; text-decoration:none}
+.rows .n{flex:none; width:1.6em; color:var(--ink3); font-variant-numeric:tabular-nums}
+.rows .t{flex:1; min-width:0; font-weight:500}
+.rows time{flex:none; color:var(--ink3); font-size:15px; font-variant-numeric:tabular-nums}
+@media (hover:hover){.reading .rows a:hover{color:var(--c); text-decoration:none}}
+
+@media (max-width:1060px){
+  .read{display:block; max-width:44rem; margin:0 auto; padding:0 24px}
+  .toc-btn{display:block}
+  #toc{position:fixed; z-index:7; inset:auto 0 0; top:auto; max-height:72vh; padding:18px 24px calc(24px + env(safe-area-inset-bottom)); background:var(--paper); border-radius:16px 16px 0 0;
+    font-size:16px; visibility:hidden; transform:translateY(100%); transition:transform .28s cubic-bezier(.32,.72,0,1),visibility 0s .28s}
+  #toc.show{visibility:visible; transform:none; transition:transform .28s cubic-bezier(.32,.72,0,1)}
+  #toc a{padding:9px 0}
+  #toc ol ol{display:block}
+}
+@media (max-width:760px){
+  .bar{gap:14px; padding:0 20px}
+  .crumbs{gap:12px}
+  .read{padding:0 20px}
+  .doc{padding:28px 0 72px; font-size:16.5px; line-height:1.76}
+  .head{margin-bottom:26px}
+  .head h1,.course-page h1{font-size:28px}
+  .doc h2{margin:46px 0 12px; font-size:22px}
+  .doc h3{margin:30px 0 8px; font-size:18px}
+  .eq{grid-template-columns:minmax(0,1fr) auto; column-gap:10px; margin:16px 0}
+  .eq-m{grid-column:1}
+  .eq-n{grid-column:2}
+  .katex{font-size:1.1em}
+  .blk{padding-left:14px}
+  .blk.solution{padding-left:0}
+  .blk.solution.open{padding-left:14px}
+  .doc figure{margin:28px 0}
+  .doc figure .fig{--w:2}
+  .pn{margin-top:60px}
+  .course-page{padding:24px 20px 72px}
+  .course-page header{margin-bottom:28px}
+  .course-page header .fig{width:180px; margin:0 0 12px -20px; --w:2}
+}
+@media (prefers-reduced-motion:reduce){#toc{transition:none!important}}
+@media print{
+  @page{size:A4; margin:20mm 19mm}
+  .reading{--paper:#fff; --ink:#000; --ink2:#000; --ink3:#444; --c:#0059b3; --mid:#999; --sep:#bbb}
+  .bar,#toc,.pn,.scrim,.ask,.sol{display:none!important}
+  .read{display:block; max-width:none; padding:0}
+  .doc{padding:0; font-size:10.5pt; line-height:1.65}
+  .doc h2{font-size:15pt} .doc h3{font-size:12pt} .head h1{font-size:21pt}
+  .eq,figure,tr{break-inside:avoid} h2,h3,.blk-h{break-after:avoid}
+  .eq-m{overflow:visible}
+}

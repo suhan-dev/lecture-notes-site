@@ -1,0 +1,26 @@
+{
+  "name": "lecture-notes-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "new": "node engine/new.mjs",
+    "outline": "node engine/outline.mjs",
+    "draw": "node engine/draw.mjs",
+    "check": "node engine/check.mjs",
+    "build": "node engine/check.mjs --quiet && node engine/build.mjs",
+    "preview": "node engine/preview.mjs",
+    "ship": "node engine/ship.mjs",
+    "etl": "node engine/etl.mjs",
+    "hw": "node engine/hw.mjs",
+    "crop": "node engine/tools/crop.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "katex": "0.16.22",
+    "markdown-it": "14.5.0",
+    "mupdf": "1.28.6"
+  }
+}

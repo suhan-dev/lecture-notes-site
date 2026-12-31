@@ -1,0 +1,42 @@
+/* Homework (engine/hw-page.mjs). Loaded after style.css and read.css, on the owner's pages only. */
+[hidden]{display:none!important}
+.due{list-style:none; margin:0; padding:0; border-top:.5px solid var(--sep,var(--mid))}
+.due li{border-bottom:.5px solid var(--sep,var(--mid))}
+.due a,.reading .due a{display:grid; grid-template-columns:minmax(0,1fr) max-content; column-gap:20px; padding:12px 0; color:var(--ink); font-size:14px; line-height:1.5; text-decoration:none}
+.due b{font-size:16px; font-weight:600; letter-spacing:-.015em; overflow-wrap:anywhere}
+.due span{grid-column:1; color:var(--ink3); font-variant-numeric:tabular-nums}
+.due .left{grid-area:1/2; min-width:5.6em; padding-top:1.5px; font-size:15px; text-align:right}
+.due .near .left{color:var(--ink); font-weight:600}
+.due .gone b{text-decoration:line-through}
+@media (hover:hover){.due a:hover b{color:var(--c)}}
+.soon{margin-bottom:56px}
+.home nav{display:flex; gap:22px}
+.home h2+ol{margin-top:0}
+
+.course-page.hw h1{margin-bottom:8px}
+.course-page .hw .due,.course-page.hw .due{margin-top:8px}
+.none{margin:28px 0; color:var(--ink3)}
+
+.crumbs a:nth-child(3){color:var(--ink3); font-weight:400}
+.crumbs a:nth-child(2):not(:last-child){color:var(--ink); font-weight:600; overflow:hidden; text-overflow:ellipsis}
+.head .topic{display:block; margin:6px 0 0; font-size:18px; color:var(--ink3)}
+.facts{margin:0 0 30px; border-top:.5px solid var(--sep); font-size:15.5px; line-height:1.6; font-variant-numeric:tabular-nums}
+.facts div{display:grid; grid-template-columns:6.4em minmax(0,1fr); gap:12px; padding:9px 0; border-bottom:.5px solid var(--sep)}
+.facts dt{color:var(--ink3)}
+.facts dd{margin:0; color:var(--ink); overflow-wrap:anywhere}
+.facts small,.facts .left{color:var(--ink3)}
+.facts small{font-size:.9em}
+.hw .given,.hw .changes{font-size:16px; line-height:1.7}
+.hw .changes ul{list-style:none; margin:0; padding:0}
+.hw .changes time{color:var(--ink3); margin-right:.5em}
+.hw img{max-width:100%; height:auto}
+.say{color:var(--ink)}
+.tools{margin:34px 0 0!important}
+.hw .problem{margin-top:44px; border-left-color:var(--c)}
+.hw .translation{color:var(--ink2)}
+@media (max-width:760px){
+  .soon{margin-bottom:40px}
+  .crumbs a:nth-child(1):nth-last-child(3){display:none}
+}
+@media (max-width:400px){.crumbs a:nth-child(3){display:none}}
+@media print{.facts,.given,.changes,.tools{display:none!important}}
