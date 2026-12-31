@@ -9,5 +9,6 @@ fs.mkdirSync(out, { recursive: true });
 for (const f of ["engine", "guide", "functions", "AGENTS.md", "CLAUDE.md", "README.md", "package.json", "package-lock.json", ".gitignore", ".nvmrc"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(out, f), { recursive: true });
 }
+fs.copyFileSync(path.join(ROOT, "engine/LICENSE"), path.join(out, "LICENSE")); // at the top as well, where GitHub looks for it
 fs.writeFileSync(path.join(out, "site.json"), JSON.stringify({ name: "강의노트", origin: "https://example.pages.dev", access: "invite", domain: "snu.ac.kr", languages: ["ko"], terms: [] }, null, 2) + "\n");
 console.log(out);

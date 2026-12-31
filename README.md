@@ -68,3 +68,9 @@
 - 교수님 자료, 교재, 시험지 원본은 `sources/` 폴더에만 두고 사이트에는 올리지 않습니다. 이 폴더는 내 컴퓨터에만 있습니다.
 - 양식은 정해져 있어서 누가 어떤 AI로 올려도 똑같이 나옵니다. AI가 읽는 설명은 `AGENTS.md`와 `guide/`에 있습니다.
 - 이 틀의 새 버전을 받으려면 "guide/setup.md를 보고 틀을 업데이트해 줘"라고 말합니다. 내 강의노트는 그대로 있습니다.
+
+## 라이선스
+
+이 틀은 [MIT 라이선스](engine/LICENSE)입니다. 자유롭게 쓰고, 고치고, 나눠도 됩니다. 이 틀로 쓴 강의노트는 쓴 사람의 것이고 이 라이선스가 적용되지 않습니다.
+
+같이 쓰는 것에는 각자의 라이선스가 있습니다. 글꼴 Pretendard는 [SIL OFL 1.1](engine/theme/fonts/LICENSE.txt)이고, `npm ci`가 설치하는 KaTeX와 markdown-it은 MIT, Anthropic SDK는 Apache 2.0, MuPDF는 AGPL 3.0입니다. MuPDF는 사이트를 만들 때 PDF를 읽고 그림을 잘라 내는 데만 쓰고, 올라간 사이트에는 들어가지 않습니다.
