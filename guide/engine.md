@@ -7,20 +7,23 @@ Node, no framework. `npm run build` = check + `engine/build.mjs` → `dist/`.
 | `engine/config.mjs` | reads `site.json` and course folders |
 | `engine/md.mjs` | Markdown + KaTeX → html; blocks, numbers, references, `MACROS`, `BLOCKS` |
 | `engine/check.mjs` | the rules; a new rule goes here and in one guide |
-| `engine/build.mjs` | first page, course pages, lectures, PDF viewer settings; words of the interface in `T` |
+| `engine/build.mjs` | course pages, lectures, PDF viewer settings; words of the interface in `T` |
+| `engine/home.mjs` | first page, earlier terms, the cover of a course |
 | `engine/lms.mjs`, `etl.mjs`, `hw.mjs` | reading eTL; material; homework → `homework/*.json` |
-| `engine/hw-page.mjs`, `theme/hw.js`, `hw.css` | homework pages, lists and the owner's first page, all under `/me/` |
+| `engine/hw-page.mjs`, `theme/hw.js`, `hw.css` | homework pages and the lists of it beside each course, all under `/me/` |
 | `engine/draw.mjs`, `classes.mjs` | figure API |
 | `functions/_middleware.js` | the door: sign-in, guests, `/me/` for the owner alone |
 | `functions/api/`, `engine/server/` | settings page calls; Google token, sessions, guest list in D1 |
 | `engine/server/ai.js`, `functions/api/ai\|ask\|chats.js` | question window: models and prices, keys, limits, what is sent |
 | `engine/theme/ask.js`, `ask.css` | the window itself; reads the lecture's `text.json` (`sourceText` in `md.mjs`) |
-| `engine/theme/style.css` | colours (`:root`), figure classes, first page `.home` |
+| `engine/theme/style.css` | colours (`:root`, `[data-hue]` of a course), covers, figure classes, first page `.home` |
 | `engine/theme/read.css`, `read.js` | course and lecture pages; contents, kept place, wide formulas, solutions: closed ones are only in a `<template>`, so they cannot be selected, found or copied |
 | `engine/theme/pdf.html` | PDF viewer; `build.mjs` replaces its settings and nothing else |
 | `engine/pdf.mjs`, `tex.mjs` | what a PDF holds (pages, bookmarks, lines and their places) and, where the source stands beside it, its text with the formulas as LaTeX |
 | `engine/theme/pages.js` | lays that text over the pages of a viewer, so words can be picked and copied |
 | `engine/theme/copy.js` | dragging over a lecture copies the formulas as LaTeX and leaves a closed solution behind |
+| `engine/reader/` | the viewer for textbooks: `shelf.js` the books of each course and "PDF 올리기", `open.js` + `index.html` the page `/books/read/?b=<id>`, `reader.js` the viewer, `plain.js` contents and page numbers read out of any PDF, `store.js` the PDF in the browser and in the owner's account, `tour.js` the first steps, `guide-*.webp` the pictures of `/books/` (`engine/tools/guide/guide.mjs`) |
+| `engine/theme/books.html` | how to read a textbook here, lower half of `/books/` |
 | `engine/theme/keep.js` | the place where reading stopped, the language and the opened solutions, mirrored to the account (`functions/api/places.js`) |
 | `engine/tools/ported.mjs` | made once: the text of the PDFs of a term, kept in `courses/<term>/<id>/text/` so the build need not read them again |
 | `engine/tools/scan.mjs` | before a repository is made public: addresses, names, student numbers, keys, ids, deployed addresses, course material, and the same in the commits. Made-up values of the tests are counted apart |
@@ -43,13 +46,17 @@ of (`FALLBACK` in `tex.mjs`), a command and the letter after it kept apart (`res
 stays as text instead of a formula (`onlyGood`). `node engine/test/plain.mjs` typesets every formula of `dist/**/text/*.json`
 again with no macros at all; run it after any change of `tex.mjs`, `pdf.mjs`, `md.mjs` or a macro table (two minutes).
 
+PDFs that were handed in are opened on the homework page by `theme/sent.js` with the pdf.js of `engine/pdfjs/` (served at `/lib/pdfjs/`), never by the browser's own viewer: Chrome can be set to download them, and a phone shows the first page only.
+
 `node engine/test/hw.mjs` tests the homework run against a made-up Canvas; run it after any change of `hw.mjs` or `lms.mjs`.
 
 The question window: start `node engine/test/models.mjs 8799` (stands in for both providers, costs nothing), add to the server `--binding ANTHROPIC_API_KEY=sk-ant-owner-key-000000000000000000 --binding ANTHROPIC_BASE_URL=http://127.0.0.1:8799 --binding OPENAI_BASE_URL=http://127.0.0.1:8799`, then `node engine/test/ask.mjs http://localhost:8788 <state> http://127.0.0.1:8799`.
 
+Textbooks: everybody puts in PDFs of their own, and the site never hands one on. A guest's PDF stays in that browser (IndexedDB); only the list of names, the place and the notes go to the account (`rd-…` keys of `keep.js`). The owner's PDFs are also kept in D1 in 512 KB pieces (`functions/api/book.js`, owner only; 300 MB in all, then a book stays on its device), so they open on every device; without that file the owner is treated like a guest. Two accounts in one browser are kept apart by the `tag` of `/api/me`. A viewer with an index of its own (`books/<id>/site/book.js`) uses the same `/reader/reader.js`. After any change `node engine/test/book.mjs http://localhost:8788 <state>` and `node engine/test/shelf.mjs http://localhost:8788 <state> <small PDF with contents>` (`engine/tools/guide/sample.py` makes one). No textbook PDF is ever in this repository.
+
 Cloudflare bundles `functions/` with an old esbuild: no import attributes. A live D1 keeps its tables: a new fact gets a new table in `TABLES` (`engine/server/auth.js`), never a new column.
 
-Look: white paper, black ink, one blue (`--c`); Pretendard; no boxes, shadows, badges, numbers as ornament. Lines only where a list or table needs them. Both colour schemes come from the variables, so never write a colour elsewhere.
+Look: every course is a cloth-bound book, its name and drawing stamped on the cover in foil. Its colour (`data-hue`, `HUES` in `config.mjs`) is the cloth, the colour of its links and of its homework, so that one sees at once to which course a line belongs. `cover()` in `home.mjs` lays name and drawing on the plain cloth of `theme/covers/`; a `cover.webp` in the course folder, rendered as a whole by `tools/cover/cover.mjs` (optional, needs Blender's Python module), goes before it. The shadow belongs to the picture, so `.cover` is the book and the picture is wider. Around that: white paper, black ink, Pretendard, no boxes, shadows or badges; lines only where a list or table needs them. Beside each course stand its notes, books and homework, always in this order. Both colour schemes come from the variables, so never write a colour elsewhere.
 
 Before publishing a change: lecture, course and first page at 1280 and 390 px, light and dark, with a long formula, an open solution and the contents open; `NOTES_ROOT=<folder>` builds another content folder for tests. Own icons or link picture: same file names in `assets/`.
 

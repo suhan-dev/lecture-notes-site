@@ -2,7 +2,8 @@
 // The viewer (engine/theme/keep.js) mirrors its own small store here, so another computer carries on at the same line.
 import { db } from "../../engine/server/auth.js";
 
-const KEYS = 300, AT_ONCE = 60, room = (k) => (k.startsWith("rdm-") ? 200000 : 20000); // the notes of a whole book are long
+const KEYS = 500, AT_ONCE = 60, room = (k) => (k.startsWith("rdm-") ? 200000 : 20000); // the notes of a whole book are long
+const FIRST = "ORDER BY (k LIKE 'rd-shelf-%' OR k LIKE 'rdm-%') DESC, at DESC LIMIT"; // the list of books and the notes in them never make room for a place
 export async function onRequest({ request, env, data: { user } }) {
   const d = await db(env), me = user.email;
   if (request.method === "POST") {
@@ -13,10 +14,10 @@ export async function onRequest({ request, env, data: { user } }) {
     if (rows.length) await d.batch(rows.map(([k, v]) => v === null
       ? d.prepare("DELETE FROM spots WHERE email = ? AND k = ?").bind(me, k)
       : d.prepare("INSERT INTO spots (email, k, v, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (email, k) DO UPDATE SET v = ?3, at = ?4").bind(me, k, v, now)));
-    await d.prepare("DELETE FROM spots WHERE email = ?1 AND k NOT IN (SELECT k FROM spots WHERE email = ?1 ORDER BY at DESC LIMIT ?2)").bind(me, KEYS).run();
+    await d.prepare(`DELETE FROM spots WHERE email = ?1 AND k NOT IN (SELECT k FROM spots WHERE email = ?1 ${FIRST} ?2)`).bind(me, KEYS).run();
     return Response.json({ ok: true, at: now });
   }
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  const { results } = await d.prepare("SELECT k, v, at FROM spots WHERE email = ? ORDER BY at DESC LIMIT ?").bind(me, KEYS).all();
+  const { results } = await d.prepare(`SELECT k, v, at FROM spots WHERE email = ? ${FIRST} ?`).bind(me, KEYS).all();
   return Response.json({ spots: Object.fromEntries(results.map((r) => [r.k, { v: r.v, at: r.at }])) });
 }

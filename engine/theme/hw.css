@@ -2,20 +2,39 @@
 [hidden]{display:none!important}
 .due{list-style:none; margin:0; padding:0; border-top:.5px solid var(--sep,var(--mid))}
 .due li{border-bottom:.5px solid var(--sep,var(--mid))}
-.due a,.reading .due a{display:grid; grid-template-columns:minmax(0,1fr) max-content; column-gap:20px; padding:12px 0; color:var(--ink); font-size:14px; line-height:1.5; text-decoration:none}
-.due b{font-size:16px; font-weight:600; letter-spacing:-.015em; overflow-wrap:anywhere}
-.due span{grid-column:1; color:var(--ink3); font-variant-numeric:tabular-nums}
-.due .left{grid-area:1/2; min-width:5.6em; padding-top:1.5px; font-size:15px; text-align:right}
-.due .near .left{color:var(--ink); font-weight:600}
+.due a,.reading .due a{display:grid; grid-template-columns:minmax(0,1fr) max-content; column-gap:20px; padding:13px 0; color:var(--ink); font-size:15px; line-height:1.5; text-decoration:none}
+.due b{font-size:17px; font-weight:600; letter-spacing:-.018em; overflow-wrap:anywhere}
+.due span{color:var(--ink3); font-variant-numeric:tabular-nums}
+.due a>span:not(.left){display:flex; flex-wrap:wrap; gap:0 12px}
+.due i{font-style:normal; font-weight:600; color:var(--hue)}
+.due .left{grid-area:1/2; min-width:5.6em; padding-top:1px; font-size:16px; text-align:right}
+.due .open .left{color:var(--hue); font-weight:600}
 .due .gone b{text-decoration:line-through}
-@media (hover:hover){.due a:hover b{color:var(--c)}}
-.soon{margin-bottom:56px}
-.home nav{display:flex; gap:22px}
-.home h2+ol{margin-top:0}
+@media (hover:hover){.due a:hover,.reading .due a:hover{text-decoration:none} .due a:hover b{color:var(--hue)}}
 
-.course-page.hw h1{margin-bottom:8px}
-.course-page .hw .due,.course-page.hw .due{margin-top:8px}
-.none{margin:28px 0; color:var(--ink3)}
+/* what is due next, over the courses of the first page */
+.soon{margin-bottom:64px}
+.soon h2{margin-bottom:12px}
+.soon .due[data-max]{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:64px; border-top:0}
+.soon .due[data-max] li{border:0; border-top:.5px solid var(--mid)}
+.none{margin:0; color:var(--ink3); font-size:16px}
+
+/* the page of all homework, course by course */
+.tasks>*{max-width:780px}
+.tasks .soon{margin-bottom:0}
+.tasks .th{margin-bottom:28px}
+.tasks .term{margin-top:64px}
+.tasks .term>h2{margin-bottom:12px}
+.grp+.grp{margin-top:4px}
+.grp summary{display:flex; align-items:baseline; gap:14px; padding:13px 0; cursor:pointer; list-style:none}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::before{content:""; flex:none; align-self:center; width:12px; height:16px; border-radius:1px 3px 3px 1px; background:var(--cover)}
+.grp summary b{font-size:18px; font-weight:600; letter-spacing:-.02em}
+.grp summary span{margin-left:auto; color:var(--ink3); font-variant-numeric:tabular-nums}
+.grp summary::after{content:""; flex:none; align-self:center; width:7px; height:7px; margin:-4px 3px 0 0; border:solid var(--ink3); border-width:0 1.5px 1.5px 0; transform:rotate(45deg)}
+.grp[open] summary::after{margin-top:4px; transform:rotate(225deg)}
+.grp .due{margin:0 0 20px 26px}
+@media (hover:hover){.grp summary:hover b{color:var(--hue)}}
 
 .crumbs a:nth-child(3){color:var(--ink3); font-weight:400}
 .crumbs a:nth-child(2):not(:last-child){color:var(--ink); font-weight:600; overflow:hidden; text-overflow:ellipsis}
@@ -30,13 +49,38 @@
 .hw .changes ul{list-style:none; margin:0; padding:0}
 .hw .changes time{color:var(--ink3); margin-right:.5em}
 .hw img{max-width:100%; height:auto}
+/* what the owner handed in, read in place; "big" fills the window */
+.hw .mine{border:0; padding:0; margin:40px 0}
+.hw .sent{margin:14px 0 30px}
+.hw .sent figcaption{display:flex; max-width:none; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:0 0 10px; font-size:15.5px; line-height:1.5; text-align:left; color:var(--ink)}
+.sent b{font-weight:600; overflow-wrap:anywhere}
+.sent small{color:var(--ink3); font-size:.9em; font-variant-numeric:tabular-nums}
+.sent figcaption>span{display:flex; gap:16px; margin-left:auto}
+.sent .full{padding:0; border:0; background:none; font:inherit; color:var(--c); cursor:pointer}
+.sent .pages{position:relative; height:min(78vh,860px,var(--one,9999px)); overflow:hidden; border:.5px solid var(--sep); border-radius:8px; background:#e6e7e9}
+.sent .pages>p{margin:0; padding:40px 20px; text-align:center; color:#5b5e63}
+.sent .pages iframe{display:block; width:100%; height:100%; border:0; background:#fff}
+.sent .vc{position:absolute; inset:0; overflow:auto; outline:0}
+.sent .vc:focus-visible{box-shadow:inset 0 0 0 2px var(--c)}
+.sent .pdfViewer .page{margin:0 auto 8px}
+.sent .pdfViewer .page:last-child{margin-bottom:0}
+.sent .pdfViewer canvas{max-width:none}
+.sent img{display:block; border-radius:8px}
+.sent.big{position:fixed; inset:0; z-index:20; margin:0!important; display:flex; flex-direction:column; background:var(--paper)}
+.sent.big figcaption{margin:0!important; padding:12px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left)); padding-top:max(12px,env(safe-area-inset-top))}
+.sent.big .pages{flex:1; height:auto; border:0; border-top:.5px solid var(--sep); border-radius:0}
+.has-big{overflow:hidden}
+@media (max-width:760px){.sent .pages{height:min(66vh,var(--one,9999px))} .sent figcaption>span{margin-left:0; width:100%}}
 .say{color:var(--ink)}
 .tools{margin:34px 0 0!important}
 .hw .problem{margin-top:44px; border-left-color:var(--c)}
 .hw .translation{color:var(--ink2)}
 @media (max-width:760px){
-  .soon{margin-bottom:40px}
+  .soon{margin-bottom:44px}
+  .soon .due[data-max]{display:block}
+  .tasks .term{margin-top:44px}
+  .grp .due{margin-left:0}
   .crumbs a:nth-child(1):nth-last-child(3){display:none}
 }
 @media (max-width:400px){.crumbs a:nth-child(3){display:none}}
-@media print{.facts,.given,.changes,.tools{display:none!important}}
+@media print{.facts,.given,.changes,.mine,.tools{display:none!important}}

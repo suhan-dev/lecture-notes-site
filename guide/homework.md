@@ -67,4 +67,4 @@ Every step with its reason, lecture formulas as \eqref{2:eq:motion}.
 
 ## Files
 
-`homework/<nn>.json` is written by `hw` (times are Korean time), `seen.json` remembers the notices. The sheets in `homework/files/` are the teacher's: ignored by git, the page links to eTL. In the public template there is no homework at all.
+`homework/<nn>.json` is written by `hw` (times are Korean time), `seen.json` remembers the notices. `homework/mine/<nn>-<k>.<ext>` is what the person handed in, fetched from their own submission as it is and committed; the page shows a PDF in place and offers the rest as a download. For a file no browser shows (docx, ipynb) put a PDF or HTML copy beside it and its name into `"view"` of the entry in `"mine"`. Never change the file itself, never put marks or a teacher's comments there. The sheets in `homework/files/` are the teacher's: ignored by git, the page links to eTL. In the public template there is no homework at all.

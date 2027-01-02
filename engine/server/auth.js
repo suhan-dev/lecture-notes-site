@@ -105,8 +105,11 @@ const TABLES = [
   "CREATE INDEX IF NOT EXISTS chats_mine ON chats (email, at)",
   "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, chat TEXT NOT NULL, email TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, context TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS messages_chat ON messages (chat, id)",
+  // books: the owner's own PDF for a book viewer, in pieces (functions/api/book.js)
+  "CREATE TABLE IF NOT EXISTS books (email TEXT NOT NULL, id TEXT NOT NULL, up TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, n INTEGER NOT NULL, ch INTEGER NOT NULL, pages INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (email, id))",
+  "CREATE TABLE IF NOT EXISTS pieces (up TEXT NOT NULL, i INTEGER NOT NULL, email TEXT NOT NULL, id TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY (up, i))",
 ];
-const PERSONAL = ["members", "shares", "sessions", "accounts", "keys", "prefs", "used", "chats", "messages", "spots"];
+const PERSONAL = ["members", "shares", "sessions", "accounts", "keys", "prefs", "used", "chats", "messages", "spots", "books", "pieces"];
 let ready = null;
 export async function db(env) {
   ready ??= env.DB.batch(TABLES.map((s) => env.DB.prepare(s)));

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { DOUBT, ROOT, SETS, loadSite, readJson } from "./config.mjs";
+import { DOUBT, ROOT, SETS, loadSite, readJson, HUES } from "./config.mjs";
 import { parse, findLabel, tex, BLOCKS, NUMBERED, SUMMARY } from "./md.mjs";
 import { CLASSES } from "./classes.mjs";
 import { pdfNumbers } from "./pdf.mjs";
@@ -173,6 +173,11 @@ function checkHomework(c, lectures) {
     for (const k of ["due", "until", "opens"]) if (h[k] && !TIME.test(h[k])) err(h.file, 0, `${k} → YYYY-MM-DDTHH:MM, Korean time`);
     if (h.exam && Object.keys(h.files).length) err(h.file, 0, "an exam or quiz gets no answer here");
     for (const s of h.sheets || []) if (s.picture && !fs.existsSync(path.join(dir, s.picture))) err(h.file, 0, `${s.picture} does not exist → npm run hw -- ${c.term}/${c.id}`);
+    for (const f of (h.mine || []).flatMap((x) => [x.file, x.view]).filter(Boolean)) {
+      const at = path.join(dir, "mine", f);
+      if (!fs.existsSync(at)) err(h.file, 0, `mine/${f} does not exist → npm run hw -- ${c.term}/${c.id}`);
+      else if (fs.statSync(at).size > 25 * 1048576) err(at, 0, "over 25 MiB, the most Cloudflare takes → a smaller copy as \"view\"");
+    }
     const has = c.languages.filter((l) => h.files[l]);
     if (has.length && has.length < c.languages.length) err(h.file, 0, "the answer is there in one language only → write both editions");
     for (const l of has) { const d = parse(h.files[l], { n: h.n, lang: l }); checkDoc(d, lectures[l] || [], "homework"); (pair[h.n] ||= []).push(d); for (const [k, v] of d.labels) if (!v.used && v.kind === "eq") err(d.file, v.line, `${k} is never referred to → \\eqref it in the text or remove the \\label`); }
@@ -223,11 +228,13 @@ for (const term of site.terms) {
   for (const c of term.courses) {
     const cj = path.join(c.dir, "course.json");
     if (!wanted(cj)) continue;
-    if (!/^[a-z0-9-]+$/.test(c.id) || ["en", "pdf", "problems"].includes(c.id)) err(siteFile, 0, `course id ${c.id} → lower case, digits, hyphens`);
+    if (!/^[a-z0-9-]+$/.test(c.id) || ["en", "pdf", "problems", "hw"].includes(c.id)) err(siteFile, 0, `course id ${c.id} → lower case, digits, hyphens`);
     if (!c.name) err(cj, 0, "no name");
     if (c.languages.some((l) => !["ko", "en"].includes(l))) err(cj, 0, 'languages → ["ko"], ["en"] or ["ko", "en"]');
+    if (!HUES.includes(c.hue)) err(cj, 0, `unknown color "${c.hue}" → ${HUES.join(", ")}`);
     if (!fs.existsSync(c.figureFile)) err(cj, 0, `no drawing "${c.figure}" → figure.svg in the course folder, or a name of engine/theme/figures`);
     else if (path.basename(c.figureFile) === "figure.svg") checkSvg(c.figureFile);
+    if (c.coverFile && c.cover !== c.name) err(cj, 0, `cover.webp carries the name "${c.cover || ""}", the course is "${c.name}" → delete cover.webp and "cover" (the site then makes one itself), or render it again: engine/tools/cover/cover.mjs`);
     if (c.ready) continue;
     for (const p of readJson(cj).pdfs || []) {
       if (!p.id || !p.tab) err(cj, 0, "pdfs → { id, tab, ko and/or en }");
@@ -260,10 +267,15 @@ for (const term of site.terms) {
     }
   }
 }
+for (const c of site.terms.flatMap((t) => t.courses)) { // the books a course reads, each a place for everybody's own PDF
+  const cj = path.join(c.dir, "course.json");
+  if (wanted(cj)) for (const b of c.textbooks) if (!/^(?!my-)[a-z0-9][a-z0-9-]{0,39}$/.test(b.id || "") || !b.name) err(cj, 0, "textbooks → { id: a-z 0-9 -, not my-…; name: short; full: authors, title, edition }");
+}
 for (const b of site.books) { // books of the owner: a finished viewer in site/, or PDFs like a course's
   const bj = path.join(b.dir, "book.json");
   if (!wanted(bj)) continue;
   if (!b.name) err(bj, 0, "no name");
+  if (b.course && !site.terms.some((t) => t.courses.some((c) => `${c.term}/${c.id}` === b.course))) err(bj, 0, `course "${b.course}" → <term>/<id> of a course of this site`);
   if (!fs.existsSync(b.figureFile)) err(bj, 0, `no drawing "${b.figure}" → figure.svg in the book folder, or a name of engine/theme/figures`);
   if (b.ready) continue;
   if (!b.pdfs.length) err(bj, 0, "neither site/index.html nor pdfs → a finished viewer, or PDFs in pdf/");
@@ -275,7 +287,7 @@ for (const b of site.books) { // books of the owner: a finished viewer in site/,
 }
 try { // course material must stay out of the repository
   const list = execFileSync("git", ["-C", ROOT, "ls-files", "-co", "--exclude-standard"], { maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }).toString().split("\n");
-  for (const f of list) if (/(^|\/)sources\/|(^|\/)homework\/files\/|(^|\/)\.env$|\.(pptx?|hwpx?|docx?|zip)$/i.test(f)) errs.push(`${f}  course material or a secret → keep it in sources/, never commit it`);
+  for (const f of list) if (!/^courses\/[^/]+\/[^/]+\/homework\/mine\//.test(f) && /(^|\/)sources\/|(^|\/)homework\/files\/|(^|\/)\.env$|\.(pptx?|hwpx?|docx?|zip)$/i.test(f)) errs.push(`${f}  course material or a secret → keep it in sources/, never commit it`);
 } catch { /* not a git repository */ }
 
 if (errs.length) {

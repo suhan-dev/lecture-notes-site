@@ -6,6 +6,7 @@ Read only the file of your task, then work. Each fact stands in one place; do no
 
 | Task | Read |
 |---|---|
+| Any work on a course | first `courses/<term>/FOR-LLM.md` and `courses/<term>/<id>/FOR-LLM.md`, where they exist: who, when, what is done, what is next |
 | Write, extend or correct a lecture ("강의노트 올려줘", "업데이트해") | `guide/notes.md`; `guide/figures.md` once you draw |
 | Problem sets with solutions | `guide/notes.md`, `guide/problems.md` |
 | Add a term or course, rename, hide, put up a PDF or a book | `guide/course.md` |
@@ -18,7 +19,7 @@ Read only the file of your task, then work. Each fact stands in one place; do no
 ```
 site.json                      name, address, terms, course order
 courses/<term>/<id>/           term 2027-1, S, 2, W; id a-z 0-9 -
-  course.json  notation.md  figure.svg
+  course.json  notation.md  figure.svg  FOR-LLM.md (state of the course, not on the site)
   notes/01.ko.md 01.en.md …    one file a lecture and language; notes/figures/
   homework/01.json 01.ko.md …  from eTL, and the answer; only the owner sees it
   problems/01.ko.md …          pdf/ (a PDF and its own source beside it)   sources/ (material, stays on this computer)

@@ -85,6 +85,19 @@ async function sheets(c, h, ids, known, first, shown = []) {
   }
   h.sheets = next;
 }
+/** What the person handed in, fetched once (GET) and again when it was handed in anew: the page shows it to the owner alone. */
+async function handed(c, h, list = []) {
+  if (!list.length || (h.mine || []).map((f) => f.id).join() === list.map((f) => f.id).join()) return;
+  const dir = path.join(folder(c), "mine"), next = [];
+  for (const [i, a] of list.entries()) {
+    const file = `${pad(h.n)}-${i + 1}${path.extname(a.filename || a.display_name).toLowerCase()}`, wrong = await save(a, path.join(dir, file), 25 * 1048576);
+    if (wrong) { console.log(`${NAME(c)}/${h.n}  ${a.display_name}: ${wrong}`); continue; }
+    next.push({ id: a.id, name: a.display_name.normalize("NFC"), size: a.size, file });
+  }
+  const kept = new Set(next.map((f) => f.file));
+  for (const f of (h.mine || []).flatMap((x) => [x.file, x.view]).filter(Boolean)) if (!kept.has(f)) fs.rmSync(path.join(dir, f), { force: true });
+  h.mine = next;
+}
 const mark = (h) => sha(JSON.stringify([(h.text || "").replace(/\s+/g, " "), (h.sheets || []).map((s) => [s.name, s.size, s.at])]));
 const when = (t) => (t ? t.replace("T", " ").slice(5) : "none");
 
@@ -111,6 +124,7 @@ async function sync(c) {
     const s = a.submission?.submitted_at;
     if (s && !h.submitted && !first) tell(c, `${NAME(c)}/${h.n}  ${h.title}  handed in`);
     h.submitted = local(s);
+    if (s) await handed(c, h, a.submission.attachments);
     const attached = (h.notice && ns.find((x) => x.id === h.notice)?.attachments?.map((f) => f.id)) || (h.sheets || []).filter((x) => x.extra).map((x) => x.id);
     if (!(first && a.locked_for_user && !a.description && h.opens)) { await sheets(c, h, [...new Set([...ids, ...attached])], new Map([...known, ...ns.flatMap((x) => x.attachments || []).map((f) => [f.id, f])]), first, ids); h.text = text.split("\n\n").filter((p) => !h.sheets.some((x) => x.name === p.replace(/\\/g, "").trim())).join("\n\n") || undefined; }
     h.fresh = first; h.old = old;

@@ -2,6 +2,8 @@
 
 수업 자료를 Claude나 Codex에게 주면 정해진 양식의 강의노트로 정리해서 내 사이트에 올립니다. 컴퓨터와 휴대폰에서 읽고, 초대한 사람만 들어옵니다.
 
+<img src="engine/reader/guide-1.webp" width="580" alt="첫 화면의 과목 하나: 표지, 강의노트, 교재">
+
 ## 필요한 것
 
 - 컴퓨터(맥 또는 윈도우)와 Claude Code 또는 Codex 앱
@@ -28,8 +30,17 @@
 | 과제 확인하기 | "과제 확인해 줘" |
 | 문제와 풀이 | "1장 연습문제랑 풀이 만들어 줘" |
 | PDF 올리기 | 파일을 주고 "일반역학에 풀이집으로 올려 줘" |
+| 과목의 교재 적어 두기 | "일반역학 교재는 Goldstein 3판이야. 적어 줘" |
 
 사람을 초대하려면 사이트의 **설정**에서 메일을 적습니다. 빼는 것도 같은 곳에서 합니다. 과목 하나를 나만 보게 하려면 "이 과목은 나만 보게 해 줘"라고 말합니다.
+
+## 교재 읽기
+
+가지고 있는 교재 PDF를 과목 옆의 **PDF 올리기**로 넣으면 사이트에서 바로 읽습니다. 차례, 본문 찾기, 메모가 되고, 다음에 열면 읽던 자리에서 이어집니다. 한 과목에 여러 권을 넣어도 됩니다.
+
+<img src="engine/reader/guide-2.webp" width="580" alt="교재를 읽는 화면: 왼쪽에 차례, 오른쪽에 본문">
+
+PDF는 고른 사람의 브라우저에만 저장됩니다. 사이트나 GitHub로 올라가지 않고, 초대한 사람도 각자 자기 PDF를 넣습니다. 그래서 휴대폰에서는 PDF를 한 번 더 골라야 합니다. 자세한 사용법은 사이트의 **교재** 쪽에 그림과 함께 있습니다.
 
 ## 과제와 답지 자동 준비
 
@@ -73,4 +84,4 @@
 
 이 틀은 [MIT 라이선스](engine/LICENSE)입니다. 자유롭게 쓰고, 고치고, 나눠도 됩니다. 이 틀로 쓴 강의노트는 쓴 사람의 것이고 이 라이선스가 적용되지 않습니다.
 
-같이 쓰는 것에는 각자의 라이선스가 있습니다. 글꼴 Pretendard는 [SIL OFL 1.1](engine/theme/fonts/LICENSE.txt)이고, `npm ci`가 설치하는 KaTeX와 markdown-it은 MIT, Anthropic SDK는 Apache 2.0, MuPDF는 AGPL 3.0입니다. MuPDF는 사이트를 만들 때 PDF를 읽고 그림을 잘라 내는 데만 쓰고, 올라간 사이트에는 들어가지 않습니다.
+같이 쓰는 것에는 각자의 라이선스가 있습니다. 글꼴 Pretendard는 [SIL OFL 1.1](engine/theme/fonts/LICENSE.txt)이고, `npm ci`가 설치하는 KaTeX와 markdown-it은 MIT, Anthropic SDK는 Apache 2.0, MuPDF는 AGPL 3.0입니다. PDF를 화면에 보여 주는 [PDF.js](engine/pdfjs/LICENSE)는 Apache 2.0입니다. MuPDF는 사이트를 만들 때 PDF를 읽고 그림을 잘라 내는 데만 쓰고, 올라간 사이트에는 들어가지 않습니다.

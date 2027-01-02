@@ -65,9 +65,15 @@ try {
   assert.match(await run("add", "2027-1/qm1", "notice", "21", "2027-06-01T23:59"), /06\.json/); assert.equal(json(6).due, "2027-06-01T23:59");
 
   // handed in and vanished: no answer any more
-  E.assignments[0].submission = { submitted_at: day(0) }; E.assignments.splice(2, 1);
+  E.assignments[0].submission = { submitted_at: day(0), attachments: [file(31, "내 답.pdf", { filename: "a.pdf" }), file(32, "code.ZIP", { filename: "code.ZIP" })] }; E.assignments.splice(2, 1);
   out = await run();
   assert.match(out, /Homework 1 {2}handed in/); assert.match(out, /no longer on eTL/); assert.doesNotMatch(out, /CORRECT/); assert.match(out, /ANSWER 2027-1\/qm1\/6/);
+  // what was handed in comes along, once; handed in anew it replaces the earlier files
+  const sent = [1, 2, 3].find((n) => json(n).mine), nn = `0${sent}`, got = () => fetched.filter(([p]) => /\/3\d$/.test(p)).length;
+  assert.deepEqual(json(sent).mine.map((f) => [f.name, f.file]), [["내 답.pdf", `${nn}-1.pdf`], ["code.ZIP", `${nn}-2.zip`]]); assert(fs.existsSync(at(`mine/${nn}-2.zip`)));
+  await run(); assert.equal(got(), 2);
+  E.assignments[0].submission = { submitted_at: day(0), attachments: [file(33, "new.pdf", { filename: "new.pdf" })] };
+  await run(); assert.equal(got(), 3); assert.deepEqual(json(sent).mine.map((f) => f.id), [33]); assert(!fs.existsSync(at(`mine/${nn}-2.zip`)));
 
   assert(asked.every(([m, , a]) => m === "GET" && a === "Bearer T")); assert(fetched.every(([, a]) => !a), "the token went to the file store");
   console.log("ok, homework");

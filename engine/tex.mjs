@@ -137,7 +137,7 @@ export function expand(s, macros, depth = 0) {
 }
 
 /* ---------- formulas ---------- */
-const DISPLAY = /\\begin\{(equation|align|gather|multline|eqnarray|alignat|flalign|displaymath|math)(\*?)\}([\s\S]*?)\\end\{\1\2\}|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g;
+const DISPLAY = /\\begin\{(equation|align|gather|multline|eqnarray|alignat|flalign|displaymath|math)(\*?)\}([\s\S]*?)\\end\{\1\2\}|(?<!\\)\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g;
 function rows(s) { // at \\ outside inner environments and groups
   const out = []; let d = 0, at = 0;
   for (const re = /\\begin\b|\\end\b|\\\\(?:\[[^\]]*\])?|\\[{}]|[{}]/g; ;) {

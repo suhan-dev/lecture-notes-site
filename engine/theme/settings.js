@@ -83,6 +83,7 @@
     owner = me.owner;
     $("email").textContent = me.email + (me.owner ? " (주인)" : "");
     call("/api/ai").then(function (r) { if (r.ok) { showAi(r); $("ai").hidden = false; if (location.hash === "#ai") $("ai").scrollIntoView(); } });
+    if (me.owner) { var hw = document.createElement("a"); hw.href = "/me/hw/"; hw.textContent = "과제"; document.querySelector(".top nav").prepend(hw); }
     if (me.owner) call("/api/members").then(function (r) { $("guests").hidden = false; show(r); });
   });
 })();

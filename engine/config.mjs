@@ -8,6 +8,8 @@ export const ENGINE = path.dirname(fileURLToPath(import.meta.url));
 export const FIGURES = path.join(ENGINE, "theme/figures");
 export const LANGS = ["ko", "en"];
 export const SETS = ["notes", "problems"]; // two kinds of numbered documents, same file format
+// colours of the covers (theme/style.css); a course without "color" takes the next one of its term
+export const HUES = ["blue", "copper", "green", "violet", "teal", "rose", "ochre", "navy", "olive", "red", "slate"];
 
 export const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const has = (f) => fs.existsSync(f);
@@ -23,7 +25,7 @@ export function termLabel(id, lang = "ko") {
 
 const pdfFiles = (pdfs, dir) => pdfs.map((p) => ({ ...p, files: Object.fromEntries(LANGS.filter((l) => p[l] && has(path.join(dir, "pdf", p[l]))).map((l) => [l, p[l]])) }));
 
-export function loadCourse(term, id) {
+export function loadCourse(term, id, nth = 0) {
   const dir = path.join(ROOT, "courses", term, id);
   const file = path.join(dir, "course.json");
   if (!has(file)) throw new Error(`courses/${term}/${id}/course.json is missing. Run: npm run new -- course ${term} ${id} "Name"`);
@@ -47,10 +49,18 @@ export function loadCourse(term, id) {
     return { set: "homework", n: +f.slice(0, 2), file, files, ...readJson(file) };
   });
   c.pdfs = pdfFiles(c.pdfs, dir);
+  c.hue = c.color || HUES[nth % HUES.length];
+  c.books = []; // filled by loadSite
+  // textbooks: [{ id, name, full }], the books the course reads. Everybody puts in a PDF of their own (engine/reader); two courses may name the same book
+  c.textbooks = c.textbooks || [];
   const own = path.join(dir, "figure.svg");
   c.figureFile = has(own) ? own : path.join(FIGURES, `${c.figure || "default"}.svg`);
+  c.coverFile = coverFile(dir);
   return c;
 }
+
+/** A rendered cover of its own (engine/tools/cover); without one the cloth of its colour gets the drawing and the name (home.mjs) */
+const coverFile = (dir) => { const f = path.join(dir, "cover.webp"); return has(f) ? f : ""; };
 
 /** Times of homework are Korean time without a zone: 2027-03-05T23:59 */
 export const instant = (t) => (t ? Date.parse(`${t}+09:00`) : NaN);
@@ -69,12 +79,18 @@ export const DOUBT = /^\*\*(확인할 곳|To check)\.\*\*/m;
 export function loadSite() {
   const site = readJson(path.join(ROOT, "site.json"));
   site.origin = String(site.origin || "").replace(/\/+$/, "");
-  site.terms = site.terms.map((t, i) => ({ id: t.id, now: i === 0, courses: t.courses.map((id) => loadCourse(t.id, id)) }));
+  site.terms = site.terms.map((t, i) => ({ id: t.id, now: i === 0, courses: t.courses.map((id, k) => loadCourse(t.id, id, k)) }));
   // books: for the owner alone; a finished viewer in site/, or PDFs in pdf/ like those of a course
   site.books = (site.books || []).map((id) => {
     const dir = path.join(ROOT, "books", id), own = path.join(dir, "figure.svg");
     const b = { languages: ["ko"], pdfs: [], ...readJson(path.join(dir, "book.json")) };
-    return { ...b, pdfs: pdfFiles(b.pdfs, dir), term: "books", id, dir, url: `/me/books/${id}/`, private: true, ready: has(path.join(dir, "site")), figureFile: has(own) ? own : path.join(FIGURES, `${b.figure || "default"}.svg`) };
+    return { ...b, pdfs: pdfFiles(b.pdfs, dir), term: "books", id, dir, url: `/me/books/${id}/`, private: true, ready: has(path.join(dir, "site")), figureFile: has(own) ? own : path.join(FIGURES, `${b.figure || "default"}.svg`), coverFile: coverFile(dir) };
   });
+  // "course": "2027-1/qm1" in book.json puts a book beside that course, in its colour
+  for (const b of site.books) {
+    const c = site.terms.flatMap((t) => t.courses).find((x) => `${x.term}/${x.id}` === b.course);
+    if (c) c.books.push(b);
+    b.hue = b.color || c?.hue || HUES[0];
+  }
   return site;
 }

@@ -8,13 +8,14 @@ import { ROOT, ENGINE, FIGURES, SETS, loadSite, termLabel } from "./config.mjs";
 import { pageInfo, pdfText } from "./pdf.mjs";
 import { parse, render, drawing, esc, plain, sourceText, MACROS } from "./md.mjs";
 import { courseSection, homeworkPages, mine as mineUrl, overview } from "./hw-page.mjs";
+import { booksPage, cover, homePages, row, shelf, top } from "./home.mjs";
 
 const DIST = path.join(ROOT, "dist");
 const THEME = path.join(ENGINE, "theme");
 const LANG_NAME = { ko: "한국어", en: "English" };
 const T = {
-  ko: { home: "강의노트", notes: "강의노트", problems: "문제풀이", pdfs: "PDF", contents: "목차", ask: "질문", prev: "이전", next: "다음", top: "처음으로", n: (n) => `${n}강`, set: (n) => `문제 ${n}`, none: "아직 올린 노트가 없습니다", pages: (n) => `${n}쪽` },
-  en: { home: "Notes", notes: "Lecture notes", problems: "Problems", pdfs: "PDF", contents: "Contents", ask: "Ask", prev: "Previous", next: "Next", top: "Top", n: (n) => `Lecture ${n}`, set: (n) => `Problem set ${n}`, none: "No notes yet", pages: (n) => `${n} pages` },
+  ko: { home: "강의노트", notes: "강의노트", problems: "문제풀이", pdfs: "PDF", contents: "목차", ask: "질문", prev: "이전", next: "다음", top: "처음으로", n: (n) => `${n}강`, set: (n) => `문제 ${n}`, pages: (n) => `${n}쪽`, books: "교재", viewer: "노트", past: "이전 학기" },
+  en: { home: "Notes", notes: "Lecture notes", problems: "Problems", pdfs: "PDF", contents: "Contents", ask: "Ask", prev: "Previous", next: "Next", top: "Top", n: (n) => `Lecture ${n}`, set: (n) => `Problem set ${n}`, pages: (n) => `${n} pages`, books: "Books", viewer: "Notes", past: "Earlier terms" },
 };
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const day = (iso, lang) => { const [, m, d] = iso.split("-").map(Number); return lang === "ko" ? `${m}월 ${d}일` : `${MONTHS[m - 1]} ${d}`; };
@@ -24,7 +25,7 @@ const hash = (f) => crypto.createHash("sha1").update(fs.readFileSync(f)).digest(
 
 const site = loadSite(), ASK = site.access !== "open"; // the question window needs an account
 fs.rmSync(DIST, { recursive: true, force: true });
-fs.cpSync(THEME, DIST, { recursive: true, filter: (f) => !/theme[\\/](figures|(pdf|signin|settings)\.html)/.test(f) });
+fs.cpSync(THEME, DIST, { recursive: true, filter: (f) => !/theme[\\/](figures|(pdf|signin|settings|books)\.html)/.test(f) });
 const PICTURES = ["og.jpg", "favicon.svg", "favicon.ico", "favicon-32.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const ownPicture = (f) => fs.existsSync(path.join(ROOT, "assets", f)); // the owner's own pictures win, and ours do not stand beside them
 for (const f of PICTURES) if (ownPicture(f)) fs.copyFileSync(path.join(ROOT, "assets", f), path.join(DIST, f));
@@ -38,16 +39,19 @@ const katexDir = path.dirname(createRequire(import.meta.url).resolve("katex/dist
 fs.cpSync(path.join(katexDir, "fonts"), path.join(DIST, "katex/fonts"), { recursive: true, filter: (f) => !/\.(ttf|woff)$/.test(f) });
 fs.copyFileSync(path.join(katexDir, "katex.min.css"), path.join(DIST, "katex/katex.min.css"));
 // what the question window loads when it is first opened (theme/ask.js)
-fs.mkdirSync(path.join(DIST, "lib"));
+fs.mkdirSync(path.join(DIST, "lib"), { recursive: true });
+fs.cpSync(path.join(ENGINE, "pdfjs"), path.join(DIST, "lib/pdfjs"), { recursive: true }); // reads the PDFs that were handed in (theme/sent.js)
+fs.cpSync(path.join(ENGINE, "reader"), path.join(DIST, "reader"), { recursive: true, filter: (f) => !f.endsWith(".html") }); // the viewer for textbooks
+const ACCOUNT = fs.existsSync(path.join(ROOT, "functions/api/book.js")) ? ' data-account="1"' : ""; // the owner's PDFs are kept in the account as well
 fs.copyFileSync(path.join(katexDir, "katex.min.js"), path.join(DIST, "lib/katex.min.js"));
 fs.copyFileSync(path.join(path.dirname(createRequire(import.meta.url).resolve("markdown-it/package.json")), "dist/markdown-it.min.js"), path.join(DIST, "lib/markdown-it.min.js"));
 write("lib/macros.js", `window.MACROS=${JSON.stringify(MACROS)};\n`);
-const V = Object.fromEntries(["style.css", "read.css", "read.js", "settings.js", "ask.js", "ask.css", "pages.js", "keep.js", "copy.js", "hw.js", "hw.css"].map((f) => [f, hash(path.join(DIST, f))]));
+const V = Object.fromEntries(["style.css", "read.css", "read.js", "settings.js", "ask.js", "ask.css", "pages.js", "keep.js", "copy.js", "hw.js", "hw.css", "sent.js"].map((f) => [f, hash(path.join(DIST, f))]));
 
 const HW = `<link rel="stylesheet" href="/hw.css?v=${V["hw.css"]}">\n<script src="/hw.js?v=${V["hw.js"]}" defer></script>\n`; // homework, on the owner's pages
-function shell({ title, lang = "ko", body, math = false, script = false, cls = "", head = "" }) {
+function shell({ title, lang = "ko", body, math = false, script = false, cls = "", head = "", hue = "", more = "" }) {
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang}"${ACCOUNT}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -61,8 +65,8 @@ ${ICONS}<link rel="manifest" href="/site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="${esc(site.name)}">
 ${head === HW ? "" : head}<link rel="stylesheet" href="/fonts/pretendard.css">
 ${math ? '<link rel="stylesheet" href="/katex/katex.min.css">\n' : ""}<link rel="stylesheet" href="/style.css?v=${V["style.css"]}">
-${cls === "reading" ? `<link rel="stylesheet" href="/read.css?v=${V["read.css"]}">\n` : ""}${math ? `<script src="/lib/macros.js" defer></script>\n<script src="/copy.js?v=${V["copy.js"]}" defer></script>\n` : ""}${script ? `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n<script src="/read.js?v=${V["read.js"]}" defer></script>\n${ASK ? `<link rel="stylesheet" href="/ask.css?v=${V["ask.css"]}">\n<script src="/ask.js?v=${V["ask.js"]}" data-text="text.json" defer></script>\n` : ""}` : ""}${head === HW ? HW : ""}</head>
-<body${cls ? ` class="${cls}"` : ""}>
+${cls === "reading" ? `<link rel="stylesheet" href="/read.css?v=${V["read.css"]}">\n` : ""}${math ? `<script src="/lib/macros.js" defer></script>\n<script src="/copy.js?v=${V["copy.js"]}" defer></script>\n` : ""}${script ? `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n<script src="/read.js?v=${V["read.js"]}" defer></script>\n${ASK ? `<link rel="stylesheet" href="/ask.css?v=${V["ask.css"]}">\n<script src="/ask.js?v=${V["ask.js"]}" data-text="text.json" defer></script>\n` : ""}` : ""}${head === HW ? HW : ""}${more}</head>
+<body${cls ? ` class="${cls}"` : ""}${hue ? ` data-hue="${hue}"` : ""}>
 ${body}
 </body>
 </html>
@@ -107,7 +111,7 @@ ${html}<nav class="pn">${pn(docs[i - 1], t.prev, "prev")}${pn(docs[i + 1], t.nex
 </main>
 </div>
 <div class="scrim" hidden></div>`;
-    write(`${docUrl(course, set, doc.n, lang)}index.html`, shell({ title: `${plain(doc.meta.title || "")}, ${nameOf(course, lang)} ${label}`, lang, body, math: true, script: true, cls: "reading" }));
+    write(`${docUrl(course, set, doc.n, lang)}index.html`, shell({ title: `${plain(doc.meta.title || "")}, ${nameOf(course, lang)} ${label}`, lang, body, math: true, script: true, cls: "reading", hue: course.hue }));
     write(`${docUrl(course, set, doc.n, lang)}text.json`, JSON.stringify({ course: nameOf(course, lang), title: `${label} ${doc.meta.title}`, ...sourceText(doc, docs) }));
   });
   const pics = path.join(dir, "figures");
@@ -170,69 +174,56 @@ async function buildPdfs(course, url) {
 }
 
 /* ---------- course page ---------- */
-// mine: the owner's page, with homework on it; the server shows it in place of the guests' page (functions/_middleware.js)
-function coursePage(course, lang, sets, pdf, mine) {
+// mine: the owner's page, with books and homework on it; the server shows it in place of the guests' page (functions/_middleware.js).
+// A finished viewer is its course's page itself, so there the homework has an address of its own: /me/…/hw/
+function coursePage(course, lang, sets, pdf, mine, to = mine ? mineUrl(at(course, lang)) : at(course, lang), docs = []) {
   const t = T[lang], hw = mine ? courseSection(kit, course, lang) : "";
   const list = (set) => {
     const docs = sets[set];
-    if (!docs.length) return "";
-    const rows = docs.map((d) => `<li><a href="${docUrl(course, set, d.n, lang)}"><span class="n">${d.n}</span><span class="t">${md1(d.meta.title)}</span><time datetime="${d.meta.date || ""}">${d.meta.date ? day(d.meta.date, lang) : ""}</time></a></li>`);
-    return `<section><h2>${t[set]}</h2><ol class="rows">${rows.join("")}</ol></section>`;
+    return docs.length ? `<section><h2>${t[set]}</h2><ol class="rows">${docs.map((d) => `<li><a href="${docUrl(course, set, d.n, lang)}"><span class="n">${d.n}</span><span class="t">${md1(d.meta.title)}</span><time datetime="${d.meta.date || ""}">${d.meta.date ? day(d.meta.date, lang) : ""}</time></a></li>`).join("")}</ol></section>` : "";
   };
-  const pdfs = pdf ? `<section><h2>${t.pdfs}</h2><ol class="rows">${pdf.docs.map((p, i) => `<li><a href="${pdf.url}${i || (mine && pdf.url === course.url) ? `?doc=${p.id}` : ""}"><span class="t">${esc(p.tab)}</span><time>${t.pages(pdf.info[p.id].pages[lang] || Object.values(pdf.info[p.id].pages)[0])}</time></a></li>`).join("")}</ol></section>` : "";
-  const body = `<header class="bar"><nav class="crumbs"><a href="/">${esc(site.name)}</a></nav>${langSwitch(course, lang, (l) => at(course, l))}</header>
+  const section = (title, rows) => (rows.length ? `<section><h2>${title}</h2><ol class="rows">${rows.join("")}</ol></section>` : "");
+  const pdfs = section(t.pdfs, pdf ? pdf.docs.map((p, i) => row(`${pdf.url}${i || (mine && pdf.url === course.url) ? `?doc=${p.id}` : ""}`, esc(p.tab), t.pages(pdf.info[p.id].pages[lang] || Object.values(pdf.info[p.id].pages)[0]))) : []);
+  const viewer = section(t.viewer, docs.map((d) => row(course.url + d.at, esc(d.tab), d.pages ? t.pages(d.pages) : "")));
+  const books = `<section><h2>${t.books}</h2>${shelf(course, mine, "rows")}</section>`;
+  const now = course.term.slice(0, 4) === site.terms[0].id.slice(0, 4);
+  const body = `<header class="bar"><nav class="crumbs"><a href="/">${esc(site.name)}</a>${now ? "" : `<a href="/past/#t${course.term}">${t.past}</a>`}</nav>${langSwitch(course, lang, (l) => at(course, l))}</header>
 <main class="course-page">
-<header><div>${drawing(course.figureFile)}</div><h1>${esc(nameOf(course, lang))}</h1><p>${[termLabel(course.term, lang), course.prof].filter(Boolean).map(esc).join(", ")}</p></header>
-${hw}${list("notes")}${list("problems")}${pdfs}
+<header>${cover(course)}<div><h1>${esc(nameOf(course, lang))}</h1><p>${[termLabel(course.term, lang), course.prof].filter(Boolean).map(esc).join(", ")}</p></div></header>
+<div>${viewer}${list("notes")}${list("problems")}${pdfs}${books}${hw}</div>
 </main>`;
-  write(`${mine ? mineUrl(at(course, lang)) : at(course, lang)}index.html`, shell({ title: `${nameOf(course, lang)} ${t.notes}`, lang, body, cls: "reading", head: hw ? HW : "" }));
+  write(`${to}index.html`, shell({ title: `${nameOf(course, lang)} ${t.notes}`, lang, body, cls: "reading", head: hw ? HW : "", hue: course.hue, more: SHELF }));
 }
-const kit = { site, ASK, hwHead: HW, write, shell, at, docUrl, nameOf, md1, langSwitch,
+const SHELF = `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n<script type="module" src="/reader/shelf.js"></script>\n`;
+const SENT = `<link rel="stylesheet" href="/lib/pdfjs/viewer.css">\n<script type="module" src="/sent.js?v=${V["sent.js"]}"></script>\n`;
+const kit = { site, ASK, hwHead: HW, sentHead: SENT, write, shell, at, docUrl, nameOf, md1, langSwitch, day, top: (...a) => top(kit, ...a),
   copy: (from, to, filter) => { fs.mkdirSync(path.dirname(path.join(DIST, to)), { recursive: true }); fs.cpSync(from, path.join(DIST, to), { recursive: true, filter }); } };
 
-/* ---------- first page ---------- */
-function status(course, lectures, pdf, now) {
-  const t = T.ko;
-  if (course.note) return course.note;
-  if (lectures?.length) {
-    const last = lectures.at(-1);
-    return now && last.meta.date ? `${last.n}강, ${day(last.meta.date, "ko")} 수업까지` : `${lectures.length}강`;
+/* ---------- courses, then the first page ---------- */
+for (const c of [...site.terms.flatMap((t) => t.courses), ...site.books]) if (c.coverFile) { kit.copy(c.coverFile, `${c.url.slice(1)}cover.webp`); c.coverUrl = `${c.url}cover.webp?v=${hash(c.coverFile)}`; }
+const built = [];
+for (const course of site.terms.flatMap((t) => t.courses)) {
+  const x = { course, lectures: null, pdf: null, docs: [], live: course.ready };
+  built.push(x);
+  if (course.ready) {
+    fs.cpSync(path.join(course.dir, "site"), path.join(DIST, course.url), { recursive: true });
+    texts(course.url.slice(1), (f) => ({ course: course.name, title: f.slice(0, -4).replace(/_/g, " ") }), { made: path.join(course.dir, "text") });
+    // the documents of a finished viewer: "docs" in course.json, [{ tab, at: "?doc=…", key: its place in the viewer's manifest, private: behind a password, so only the owner is shown it }]
+    const mf = path.join(course.dir, "site/manifest.json"), m = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, "utf8")) : {};
+    x.docs = (course.docs || [{ tab: course.note || "강의노트" }]).map((d) => { const n = (d.key ? d.key.split(".").reduce((o, k) => o?.[k], m) : m)?.pages; return { tab: d.tab, at: d.at || "", pages: n && (n.ko || n.en), private: !!d.private }; });
+    if (course.homework.length) for (const lang of course.languages) coursePage(course, lang, { notes: [], problems: [] }, null, true, `${mineUrl(at(course, lang))}hw/`, x.docs);
+  } else {
+    const own = course.homework.length + course.books.length > 0, written = SETS.some((s) => course[s].length) || (course.private && own);
+    x.pdf = await buildPdfs(course, written ? `${course.url}pdf/` : course.url);
+    if (written) for (const lang of course.languages) {
+      const sets = Object.fromEntries(SETS.map((s) => [s, buildSet(course, s, lang)]));
+      if (lang === course.languages[0]) x.lectures = sets.notes;
+      coursePage(course, lang, sets, x.pdf, course.private);
+      if (!course.private && own) coursePage(course, lang, sets, x.pdf, true);
+    } else if (own) for (const lang of course.languages) coursePage(course, lang, { notes: [], problems: [] }, x.pdf, true);
+    x.live = written || !!x.pdf;
   }
-  const mf = path.join(course.dir, "site/manifest.json");
-  const pages = pdf ? pdf.info[pdf.docs[0].id].pages : course.ready && fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, "utf8")).pages : null;
-  if (pages) return t.pages(pages.ko || pages.en);
-  return course.ready ? "" : t.none;
-}
-
-const card = (url, item, name, line, own) => {
-  const inner = `${drawing(item.figureFile).replace(/<path class="c"/g, '<path class="c" pathLength="1"')}<span class="name">${esc(name)}</span><span class="meta">${esc(line)}</span>`;
-  const li = (u) => (u ? `<li><a class="course" href="${u}">${inner}</a></li>` : `<li><div class="course">${inner}</div></li>`);
-  return { html: li(url), own: li(url || own), mine: !!item.private }; // own: on the owner's first page
-};
-const sections = [];
-for (const term of site.terms) {
-  const cards = [];
-  for (const course of term.courses) {
-    let lectures = null, pdf = null, live = course.ready;
-    if (course.ready) {
-      fs.cpSync(path.join(course.dir, "site"), path.join(DIST, course.url), { recursive: true });
-      texts(course.url.slice(1), (f) => ({ course: course.name, title: f.slice(0, -4).replace(/_/g, " ") }), { made: path.join(course.dir, "text") });
-    }
-    else {
-      const written = SETS.some((s) => course[s].length) || (course.private && course.homework.length > 0);
-      pdf = await buildPdfs(course, written ? `${course.url}pdf/` : course.url);
-      if (written) for (const lang of course.languages) {
-        const sets = Object.fromEntries(SETS.map((s) => [s, buildSet(course, s, lang)]));
-        if (lang === course.languages[0]) lectures = sets.notes;
-        coursePage(course, lang, sets, pdf, course.private);
-        if (!course.private && course.homework.length) coursePage(course, lang, sets, pdf, true);
-      } else if (course.homework.length) for (const lang of course.languages) coursePage(course, lang, { notes: [], problems: [] }, pdf, true);
-      live = written || !!pdf;
-    }
-    for (const lang of course.homework.length ? course.languages : []) homeworkPages(kit, course, lang);
-    cards.push(card(live && course.url, course, course.name, [course.prof_short, status(course, lectures, pdf, term.now)].filter(Boolean).join(", "), course.homework.length && course.url));
-  }
-  sections.push({ id: `t${term.id}`, title: termLabel(term.id), now: term.now, cards });
+  for (const lang of course.homework.length ? course.languages : []) homeworkPages(kit, course, lang);
 }
 if (site.books.length) {
   for (const b of site.books) {
@@ -246,28 +237,26 @@ if (site.books.length) {
     }
     else await buildPdfs(b, b.url);
   }
-  sections.splice(1, 0, { id: "books", title: "교재", cards: site.books.map((b) => card(b.url, b, b.name, b.note || "")) });
 }
 const ABOUT = site.access === "open" ? "학기별 강의노트와 문제풀이" : "학기별 강의노트와 문제풀이. 초대받은 학교 메일로 로그인해서 읽습니다.";
 const og = { "og:type": "website", "og:locale": "ko_KR", "og:site_name": site.name, "og:url": `${site.origin}/`, "og:title": site.name, "og:description": ABOUT,
   "og:image": `${site.origin}/og.jpg?v=${hash(path.join(DIST, "og.jpg"))}`, "og:image:type": "image/jpeg", "og:image:width": "2400", "og:image:height": "1260", "og:image:alt": site.name };
 const ogHead = Object.entries(og).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">\n`).join("") + `<meta name="twitter:card" content="summary_large_image">\n`;
-// "/" for guests, "/me/" for the owner (the server answers the owner's "/" with it): the same page and what only the owner sees
-const soon = overview(kit, site.terms.flatMap((t) => t.courses));
-for (const mine of [false, true]) {
-  const shown = sections.map((s) => ({ ...s, cards: s.cards.filter((c) => mine || !c.mine) })).filter((s) => s.cards.length)
-    .map((s) => `<section class="term${s.now ? " now" : ""}" id="${s.id}">\n<h2>${s.title}</h2>\n<ul>\n${s.cards.map((c) => (mine ? c.own : c.html)).join("\n")}\n</ul>\n</section>`);
-  write(`${mine ? "me/" : ""}index.html`, shell({ title: site.name, cls: "home", head: mine ? HW : ogHead,
-    body: `<main>\n<header><h1>${esc(site.name)}</h1>${mine ? '<nav><a href="/me/hw/">과제</a><a href="/settings/">설정</a></nav>' : '<a href="/settings/">설정</a>'}</header>\n${mine ? soon : ""}${shown.join("\n") || "<p>아직 과목이 없습니다. Claude나 Codex에게 과목을 추가해 달라고 하세요.</p>"}\n</main>` }));
-}
-write("signin.html", shell({ title: site.name, cls: "home signin", head: ogHead, body: fs.readFileSync(path.join(THEME, "signin.html"), "utf8").replace("%NAME%", esc(site.name)).replace("%FIG%", drawing(path.join(FIGURES, "qm1.svg"))) }));
-write("settings/index.html", shell({ title: "설정", cls: "home settings", body: fs.readFileSync(path.join(THEME, "settings.html"), "utf8") }));
+// "/" and "/past/" for guests, the same under "/me/" for the owner (the server answers the owner with those)
+overview(kit, built.map((x) => x.course));
+const moved = homePages(kit, built, { ogHead, hwHead: HW, shelfHead: SHELF });
+booksPage(kit, built, fs.readFileSync(path.join(THEME, "books.html"), "utf8"), SHELF);
+// the viewer for a PDF without an index of ours: what the named textbooks are called, and which of them the owner reads in a viewer of their own
+const named = (mine) => Object.fromEntries(site.terms.flatMap((t) => t.courses).filter((c) => mine || !c.private).flatMap((c) => c.textbooks).map((b) => [b.id, { name: b.name, full: b.full, ...(site.books.some((x) => x.id === b.id) && { own: true }) }]));
+for (const at of ["", "me/"]) write(`${at}books/read/index.html`, fs.readFileSync(path.join(ENGINE, "reader/index.html"), "utf8").replace("%ACCOUNT%", ACCOUNT).replace("%SHELF%", () => JSON.stringify(named(!!at)).replace(/</g, "\\u003c")).replace("</body>", `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n</body>`));
+write("signin.html", shell({ title: site.name, cls: "home signin", head: ogHead, body: fs.readFileSync(path.join(THEME, "signin.html"), "utf8").replace("%NAME%", esc(site.name)).replace("%FIG%", cover({ coverUrl: pic("covers/door.webp") })) }));
+write("settings/index.html", shell({ title: "설정", cls: "home settings", body: fs.readFileSync(path.join(THEME, "settings.html"), "utf8").replace("%TOP%", () => top(kit, false, "설정")) }));
 // files without content skip the server and its daily count of requests. Whole names only: "/fonts/*" would let
 // "/fonts/..%2fme/…" past the door (engine/test/door.mjs)
-write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/pretendard.css", "/katex/katex.min.css", "/style.css", "/read.css", "/read.js", "/settings.js", "/ask.js", "/ask.css", "/pages.js", "/keep.js", "/copy.js", "/hw.js", "/hw.css", "/lib/katex.min.js", "/lib/markdown-it.min.js", "/lib/macros.js", "/build.json", "/robots.txt", "/site.webmanifest", ...PICTURES.filter(there).map((f) => `/${f}`)] }));
+write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/pretendard.css", "/katex/katex.min.css", "/style.css", "/read.css", "/read.js", "/settings.js", "/ask.js", "/ask.css", "/pages.js", "/keep.js", "/copy.js", "/hw.js", "/hw.css", "/sent.js", "/lib/pdfjs/viewer.css", "/lib/pdfjs/pdf.js", "/lib/pdfjs/pdf_viewer.js", "/lib/pdfjs/pdf.worker.js", "/lib/katex.min.js", "/lib/markdown-it.min.js", "/lib/macros.js", "/build.json", "/robots.txt", "/site.webmanifest", ...PICTURES.filter(there).map((f) => `/${f}`), ...fs.readdirSync(path.join(THEME, "covers")).map((f) => `/covers/${f}`), ...fs.readdirSync(path.join(ENGINE, "reader")).filter((f) => !f.endsWith(".html")).map((f) => `/reader/${f}`)] }));
 write("site.webmanifest", JSON.stringify({ id: "/", name: site.name, short_name: site.name, description: "학기별 강의노트와 문제풀이", lang: "ko", start_url: "/", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff",
   icons: [["icon-192.png", 192, "any"], ["icon-512.png", 512, "any"], ["icon-maskable-512.png", 512, "maskable"]].filter(([f]) => there(f)).map(([f, s, purpose]) => ({ src: pic(f), sizes: `${s}x${s}`, type: "image/png", purpose })) }));
-write("_redirects", [...site.terms.flatMap((t) => [`/${t.id} / 302`, `/${t.id}/ / 302`]), "/hw /me/hw/ 302", "/hw/ /me/hw/ 302"].join("\n") + "\n");
+write("_redirects", [...moved, "/hw /me/hw/ 302", "/hw/ /me/hw/ 302"].join("\n") + "\n");
 let commit = process.env.CF_PAGES_COMMIT_SHA || "";
 if (!commit) try { commit = execFileSync("git", ["-C", ROOT, "rev-parse", "HEAD"], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { /* not a repository yet */ }
 write("build.json", JSON.stringify({ commit }));
