@@ -100,6 +100,7 @@ const TABLES = [
   "CREATE TABLE IF NOT EXISTS prefs (email TEXT PRIMARY KEY, model TEXT NOT NULL)",
   // spots: where this account stopped reading, the language and the opened solutions (functions/api/places.js)
   "CREATE TABLE IF NOT EXISTS spots (email TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (email, k))",
+  "CREATE INDEX IF NOT EXISTS spots_at ON spots (email, at)", // an open page asks every few seconds what is new
   "CREATE TABLE IF NOT EXISTS used (email TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (email, day))",
   "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, email TEXT NOT NULL, title TEXT NOT NULL, page TEXT NOT NULL, place TEXT NOT NULL, at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS chats_mine ON chats (email, at)",

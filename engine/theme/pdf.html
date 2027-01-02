@@ -733,6 +733,13 @@
         JSON.stringify({ p: curPage, o: off / (el.offsetHeight || 1) }));
     });
   }
+  // another device read on: move along (keep.js)
+  window.keepLive = true;
+  addEventListener('keep:moved', function(e){
+    if (!e.detail || !e.detail.live || busy || !lang || e.detail.keys.indexOf(posKey(book, lang)) < 0) return;
+    var s = ls(function(){ return JSON.parse(localStorage.getItem(posKey(book, lang)) || 'null'); });
+    if (s && s.p) goTo(s.p, s.o || 0);
+  });
   function goTo(p, o){
     if (!pageEls.length) return;
     p = Math.max(1, Math.min(pageEls.length, p || 1));

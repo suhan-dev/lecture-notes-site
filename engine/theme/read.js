@@ -57,10 +57,11 @@
   // open where the reader stopped, unless the address names a place or the browser restored one itself
   try { (localStorage.getItem(SHOWN) || "").split(" ").forEach(function (id) { var s = document.getElementById(id); if (s && sols.indexOf(s) >= 0) show(s, true); }); } catch (e) { /* nothing kept */ }
   if (all) all.setAttribute("aria-expanded", sols.length > 0 && shown().length === sols.length);
-  if (!location.hash && !window.scrollY) try {
-    var at = JSON.parse(localStorage.getItem(KEY) || "null"), el = at && document.getElementById(at[0]);
-    if (el) document.fonts.ready.then(function () { if (window.scrollY < 4) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + at[1]); });
-  } catch (e) { /* nothing kept */ }
+  function left(go) { try { var at = JSON.parse(localStorage.getItem(KEY) || "null"), el = at && document.getElementById(at[0]); if (el) go(function () { window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + at[1]); }); } catch (e) { /* nothing kept */ } }
+  if (!location.hash && !window.scrollY) left(function (go) { document.fonts.ready.then(function () { if (window.scrollY < 4) go(); }); });
+  // another device read on: move along (keep.js)
+  window.keepLive = true;
+  window.addEventListener("keep:moved", function (e) { if (e.detail && e.detail.live && e.detail.keys.indexOf(KEY) >= 0) left(function (go) { go(); }); });
 
   // a formula wider than the column fades at the right until it is scrolled to its end
   function cut(b) { b.classList.toggle("cut", b.scrollWidth - b.clientWidth - b.scrollLeft > 2); }

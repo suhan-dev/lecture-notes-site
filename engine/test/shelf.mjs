@@ -88,6 +88,11 @@ await m.goto(base + "/"); await until(async () => (await my(m).count()) === 1, "
 const named = g.locator("[data-b]").first(); if (await named.count()) { await named.locator("a").click(); await g.locator("#pick h1").waitFor(); await shot(g, "guest-named"); }
 for (const [p, n] of [[g, "guest-books"], [m, "guest-phone-books"]]) { await p.goto(base + "/books/"); await p.waitForTimeout(600); assert.equal(await flat(p), 0); if (pics) await p.screenshot({ path: path.join(pics, n + ".png"), fullPage: true }); }
 
+// an open page asks only for what is new; another account's places are not among it
+{ const api = (p, x) => p.evaluate(async ([x]) => (await fetch("/api/places" + (x.since ? "?since=" + x.since : ""), x.spots ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spots: x.spots }) } : {})).json(), [x]);
+  const before = await api(g, {}); assert(before.now > 0); const put1 = await api(g, { spots: { "rd-since-test": "1" } }); assert(put1.at >= before.now);
+  assert((await api(g, { since: put1.at - 1 })).spots["rd-since-test"].v === "1"); assert(!("rd-since-test" in (await api(g, { since: put1.at })).spots)); await api(g, { spots: { "rd-since-test": null } }); assert(!("rd-since-test" in (await api(g, {})).spots)); }
+
 // the owner without the storage: the same as a guest
 const o = await device(OWNER);
 if (!ACCOUNT) {

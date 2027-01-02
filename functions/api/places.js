@@ -1,4 +1,5 @@
 // Where the account stopped reading, in every document: GET → all of them; POST { spots: { key: text | null } } → keep or drop.
+// GET ?since=<at> → only what changed after that, for a page that stays open.
 // The viewer (engine/theme/keep.js) mirrors its own small store here, so another computer carries on at the same line.
 import { db } from "../../engine/server/auth.js";
 
@@ -18,6 +19,8 @@ export async function onRequest({ request, env, data: { user } }) {
     return Response.json({ ok: true, at: now });
   }
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  const { results } = await d.prepare(`SELECT k, v, at FROM spots WHERE email = ? ${FIRST} ?`).bind(me, KEYS).all();
-  return Response.json({ spots: Object.fromEntries(results.map((r) => [r.k, { v: r.v, at: r.at }])) });
+  const since = Number(new URL(request.url).searchParams.get("since")) || 0;
+  const { results } = await (since ? d.prepare("SELECT k, v, at FROM spots WHERE email = ? AND at > ? ORDER BY at LIMIT ?").bind(me, since, KEYS)
+    : d.prepare(`SELECT k, v, at FROM spots WHERE email = ? ${FIRST} ?`).bind(me, KEYS)).all();
+  return Response.json({ now: Date.now(), spots: Object.fromEntries(results.map((r) => [r.k, { v: r.v, at: r.at }])) });
 }
