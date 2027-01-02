@@ -80,11 +80,11 @@ export function loadSite() {
   const site = readJson(path.join(ROOT, "site.json"));
   site.origin = String(site.origin || "").replace(/\/+$/, "");
   site.terms = site.terms.map((t, i) => ({ id: t.id, now: i === 0, courses: t.courses.map((id, k) => loadCourse(t.id, id, k)) }));
-  // books: for the owner alone; a finished viewer in site/, or PDFs in pdf/ like those of a course
+  // books: for the owner alone; a textbook with an index and answers (book-page.mjs), a finished viewer in site/, or PDFs in pdf/ like those of a course
   site.books = (site.books || []).map((id) => {
     const dir = path.join(ROOT, "books", id), own = path.join(dir, "figure.svg");
     const b = { languages: ["ko"], pdfs: [], ...readJson(path.join(dir, "book.json")) };
-    return { ...b, pdfs: pdfFiles(b.pdfs, dir), term: "books", id, dir, url: `/me/books/${id}/`, private: true, ready: has(path.join(dir, "site")), figureFile: has(own) ? own : path.join(FIGURES, `${b.figure || "default"}.svg`), coverFile: coverFile(dir) };
+    return { ...b, pdfs: pdfFiles(b.pdfs, dir), term: "books", id, dir, url: `/me/books/${id}/`, private: true, ready: has(path.join(dir, "site")), index: has(path.join(dir, "index.json")), figureFile: has(own) ? own : path.join(FIGURES, `${b.figure || "default"}.svg`), coverFile: coverFile(dir) };
   });
   // "course": "2027-1/qm1" in book.json puts a book beside that course, in its colour
   for (const b of site.books) {

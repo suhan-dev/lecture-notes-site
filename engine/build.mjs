@@ -9,6 +9,8 @@ import { pageInfo, pdfText } from "./pdf.mjs";
 import { parse, render, drawing, esc, plain, sourceText, MACROS } from "./md.mjs";
 import { courseSection, homeworkPages, mine as mineUrl, overview } from "./hw-page.mjs";
 import { booksPage, cover, homePages, row, shelf, top } from "./home.mjs";
+import { buildBook } from "./book-page.mjs";
+import { FEATURES, on } from "./features.mjs";
 
 const DIST = path.join(ROOT, "dist");
 const THEME = path.join(ENGINE, "theme");
@@ -23,7 +25,8 @@ const day = (iso, lang) => { const [, m, d] = iso.split("-").map(Number); return
 const write = (rel, text) => { const f = path.join(DIST, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 const hash = (f) => crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 10);
 
-const site = loadSite(), ASK = site.access !== "open"; // the question window needs an account
+const site = loadSite(), has = (id) => on(site, id), ASK = has("ask"); // what the person chose (features.mjs)
+const OFF = FEATURES.filter((f) => !has(f.id)).map((f) => f.id).join(" ");
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(THEME, DIST, { recursive: true, filter: (f) => !/theme[\\/](figures|(pdf|signin|settings|books)\.html)/.test(f) });
 const PICTURES = ["og.jpg", "favicon.svg", "favicon.ico", "favicon-32.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
@@ -42,7 +45,7 @@ fs.copyFileSync(path.join(katexDir, "katex.min.css"), path.join(DIST, "katex/kat
 fs.mkdirSync(path.join(DIST, "lib"), { recursive: true });
 fs.cpSync(path.join(ENGINE, "pdfjs"), path.join(DIST, "lib/pdfjs"), { recursive: true }); // reads the PDFs that were handed in (theme/sent.js)
 fs.cpSync(path.join(ENGINE, "reader"), path.join(DIST, "reader"), { recursive: true, filter: (f) => !f.endsWith(".html") }); // the viewer for textbooks
-const ACCOUNT = fs.existsSync(path.join(ROOT, "functions/api/book.js")) ? ' data-account="1"' : ""; // the owner's PDFs are kept in the account as well
+const ACCOUNT = has("sync") ? ' data-account="1"' : ""; // the owner's PDFs are kept in the account as well
 fs.copyFileSync(path.join(katexDir, "katex.min.js"), path.join(DIST, "lib/katex.min.js"));
 fs.copyFileSync(path.join(path.dirname(createRequire(import.meta.url).resolve("markdown-it/package.json")), "dist/markdown-it.min.js"), path.join(DIST, "lib/markdown-it.min.js"));
 write("lib/macros.js", `window.MACROS=${JSON.stringify(MACROS)};\n`);
@@ -51,7 +54,7 @@ const V = Object.fromEntries(["style.css", "read.css", "read.js", "settings.js",
 const HW = `<link rel="stylesheet" href="/hw.css?v=${V["hw.css"]}">\n<script src="/hw.js?v=${V["hw.js"]}" defer></script>\n`; // homework, on the owner's pages
 function shell({ title, lang = "ko", body, math = false, script = false, cls = "", head = "", hue = "", more = "" }) {
   return `<!doctype html>
-<html lang="${lang}"${ACCOUNT}>
+<html lang="${lang}"${ACCOUNT}${OFF && cls.includes("settings") ? ` data-off="${OFF}"` : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -177,7 +180,7 @@ async function buildPdfs(course, url) {
 // mine: the owner's page, with books and homework on it; the server shows it in place of the guests' page (functions/_middleware.js).
 // A finished viewer is its course's page itself, so there the homework has an address of its own: /me/…/hw/
 function coursePage(course, lang, sets, pdf, mine, to = mine ? mineUrl(at(course, lang)) : at(course, lang), docs = []) {
-  const t = T[lang], hw = mine ? courseSection(kit, course, lang) : "";
+  const t = T[lang], hw = mine && has("homework") ? courseSection(kit, course, lang) : "";
   const list = (set) => {
     const docs = sets[set];
     return docs.length ? `<section><h2>${t[set]}</h2><ol class="rows">${docs.map((d) => `<li><a href="${docUrl(course, set, d.n, lang)}"><span class="n">${d.n}</span><span class="t">${md1(d.meta.title)}</span><time datetime="${d.meta.date || ""}">${d.meta.date ? day(d.meta.date, lang) : ""}</time></a></li>`).join("")}</ol></section>` : "";
@@ -185,7 +188,7 @@ function coursePage(course, lang, sets, pdf, mine, to = mine ? mineUrl(at(course
   const section = (title, rows) => (rows.length ? `<section><h2>${title}</h2><ol class="rows">${rows.join("")}</ol></section>` : "");
   const pdfs = section(t.pdfs, pdf ? pdf.docs.map((p, i) => row(`${pdf.url}${i || (mine && pdf.url === course.url) ? `?doc=${p.id}` : ""}`, esc(p.tab), t.pages(pdf.info[p.id].pages[lang] || Object.values(pdf.info[p.id].pages)[0]))) : []);
   const viewer = section(t.viewer, docs.map((d) => row(course.url + d.at, esc(d.tab), d.pages ? t.pages(d.pages) : "")));
-  const books = `<section><h2>${t.books}</h2>${shelf(course, mine, "rows")}</section>`;
+  const books = has("textbooks") || (mine && course.books.length) ? `<section><h2>${t.books}</h2>${shelf(course, mine, "rows")}</section>` : "";
   const now = course.term.slice(0, 4) === site.terms[0].id.slice(0, 4);
   const body = `<header class="bar"><nav class="crumbs"><a href="/">${esc(site.name)}</a>${now ? "" : `<a href="/past/#t${course.term}">${t.past}</a>`}</nav>${langSwitch(course, lang, (l) => at(course, l))}</header>
 <main class="course-page">
@@ -196,7 +199,7 @@ function coursePage(course, lang, sets, pdf, mine, to = mine ? mineUrl(at(course
 }
 const SHELF = `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n<script type="module" src="/reader/shelf.js"></script>\n`;
 const SENT = `<link rel="stylesheet" href="/lib/pdfjs/viewer.css">\n<script type="module" src="/sent.js?v=${V["sent.js"]}"></script>\n`;
-const kit = { site, ASK, hwHead: HW, sentHead: SENT, write, shell, at, docUrl, nameOf, md1, langSwitch, day, top: (...a) => top(kit, ...a),
+const kit = { site, has, ASK, sync: has("sync"), bookHtml: fs.readFileSync(path.join(ENGINE, "reader/book.html"), "utf8").replace("</body>", `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n</body>`), hwHead: HW, sentHead: SENT, write, shell, at, docUrl, nameOf, md1, langSwitch, day, top: (...a) => top(kit, ...a),
   copy: (from, to, filter) => { fs.mkdirSync(path.dirname(path.join(DIST, to)), { recursive: true }); fs.cpSync(from, path.join(DIST, to), { recursive: true, filter }); } };
 
 /* ---------- courses, then the first page ---------- */
@@ -235,6 +238,7 @@ if (site.books.length) {
         if (!html.includes("/keep.js")) fs.writeFileSync(page, html.replace(/<\/body>/i, `<script src="/keep.js?v=${V["keep.js"]}" defer></script>\n</body>`));
       }
     }
+    else if (b.index) buildBook(kit, b);
     else await buildPdfs(b, b.url);
   }
 }

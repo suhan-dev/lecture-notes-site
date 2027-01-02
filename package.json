@@ -15,7 +15,11 @@
     "ship": "node engine/ship.mjs",
     "etl": "node engine/etl.mjs",
     "hw": "node engine/hw.mjs",
-    "crop": "node engine/tools/crop.mjs"
+    "crop": "node engine/tools/crop.mjs",
+    "book": "node engine/book.mjs",
+    "features": "node engine/features.mjs",
+    "print": "node engine/print.mjs",
+    "latex": "node engine/latex.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

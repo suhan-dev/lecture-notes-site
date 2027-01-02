@@ -211,7 +211,12 @@ function shutter(t, i, doc, word, part) {
 const tailOf = (t) => { const m = t?.type === "text" ? /^\S{1,12}(?=\s|$)/.exec(t.content) : null; return m ? m[0] : ""; };
 export function plain(text) { return text.replace(/\$([^$]+)\$/g, "$1").replace(/[*_`\\{}]/g, ""); }
 
-export function render(doc, { docs, href, dir }) {
+/** a title with formulas, without the block around it */
+export const titleHtml = (s) => String(s || "").split(/\$([^$]+)\$/).map((x, i) => (i % 2 ? katex.renderToString(x, { throwOnError: false, strict: "ignore", output: "html", macros: { ...MACROS } }) : esc(x))).join("");
+/** the tokens inside a block of doc.blocks, for a page that puts the blocks together in its own way (engine/book-page.mjs) */
+export function inside(doc, b) { const i = doc.tokens.findIndex((t) => t.type === "block_open" && t.map[0] + 1 + doc.offset === b.line), j = doc.tokens.findIndex((t, k) => k > i && t.type === "block_close"); return doc.tokens.slice(i + 1, j); }
+
+export function render(doc, { docs, href, dir, tokens = doc.tokens }) {
   const L = doc.lang === "ko" ? 0 : 1;
   const err = [];
   const inline = (kids) => md.renderer.renderInline(kids, md.options, env);
@@ -262,9 +267,9 @@ export function render(doc, { docs, href, dir }) {
     // figures are inline tokens of their own: swap them in while rendering
     const parts = [];
     let from = 0;
-    doc.tokens.forEach((t, i) => {
+    tokens.forEach((t, i) => {
       if (t.type !== "inline" || !t.meta?.figure) return;
-      parts.push(md.renderer.render(doc.tokens.slice(from, i - 1), md.options, env));
+      parts.push(md.renderer.render(tokens.slice(from, i - 1), md.options, env));
       const { src, num, label, caption } = t.meta;
       const file = path.join(dir, src);
       // a picture cut out of a PDF (name.cut.svg) keeps the original's own colours, so it goes in as a picture, not as one of our drawings
@@ -273,7 +278,7 @@ export function render(doc, { docs, href, dir }) {
       parts.push(`<figure id="${anchor(label)}">${art}<figcaption><b>${FIGURE_WORD[L]} ${num}</b> ${inline(caption)}</figcaption></figure>\n`);
       from = i + 2;
     });
-    parts.push(md.renderer.render(doc.tokens.slice(from), md.options, env));
+    parts.push(md.renderer.render(tokens.slice(from), md.options, env));
     html = parts.join("");
     doc.headHtml = doc.heads.map((h) => ({ ...h, html: inline(h.inline.children) }));
   } finally {

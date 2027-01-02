@@ -6,8 +6,8 @@ import { ROOT } from "./config.mjs";
 const out = path.resolve(process.argv[2] || "");
 if (!process.argv[2] || (fs.existsSync(out) && fs.readdirSync(out).some((f) => f !== ".git"))) { console.log("node engine/template.mjs <empty folder>"); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
-const OURS = ["functions/api/translate.js", "engine/test/translate.mjs", "functions/api/book.js", "engine/test/book.mjs"].map((f) => path.join(ROOT, f)); // goes with a book of this site's owner
-for (const f of ["engine", "guide", "functions", "AGENTS.md", "CLAUDE.md", "README.md", "package.json", "package-lock.json", ".gitignore", ".nvmrc"]) {
+const OURS = ["functions/api/translate.js", "engine/test/translate.mjs"].map((f) => path.join(ROOT, f)); // goes with a book of this site's owner
+for (const f of ["engine", "guide", "functions", ".claude/skills/lecture-notes", ".claude-plugin", "AGENTS.md", "CLAUDE.md", "FOR-LLM.md", "README.md", "llms.txt", "package.json", "package-lock.json", ".gitignore", ".nvmrc"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(out, f), { recursive: true, filter: (p) => !OURS.includes(p) });
 }
 const store = path.join(out, "engine/reader/store.js"); // the name of the browser's storage here comes from the first book it was written for

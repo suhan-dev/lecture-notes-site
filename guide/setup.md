@@ -1,5 +1,7 @@
 # First set-up
 
+A new site with a new person: `FOR-LLM.md` leads the conversation and comes here for step 4 on.
+
 Needs: a computer with Node 20 or newer and git, a GitHub account, a Cloudflare account (both free, no card). Do the steps yourself where you can; the person signs in, accepts terms and grants access.
 
 1. Own copy: on the template's GitHub page "Use this template", **private**, any name. Clone it, `npm ci`.
@@ -16,7 +18,7 @@ Needs: a computer with Node 20 or newer and git, a GitHub account, a Cloudflare 
    4. Settings, Builds, Branch control, Preview branch: **None**. Settings, Runtime, Fail open / closed: **Fail closed**, so that the door stays shut when the free daily requests run out.
    5. Deployments, newest one, Retry deployment. School other than SNU: `"domain"` in `site.json`.
 7. Write the address into `site.json`, `origin`. `npm run ship -- "address"` must end with `live`. The person signs in once and invites others under 설정.
-8. Question window (optional): `guide/ask.md`.
+8. The parts they chose: `npm run features`, the line `yes:` of each.
 9. Tell them the sentence to use from now on: "이번 강의 자료 올려줘" with the file.
 
 Limits of the free plan: 25 MB a file, 20,000 files, 500 publications a month, 100,000 requests a day.
@@ -34,8 +36,8 @@ Limits of the free plan: 25 MB a file, 20,000 files, 500 publications a month, 1
 
 ```
 git fetch https://github.com/suhan-dev/lecture-notes-site main
-git checkout FETCH_HEAD -- engine guide functions AGENTS.md CLAUDE.md README.md package.json package-lock.json .nvmrc
-npm ci && npm run ship -- "template update"
+git checkout FETCH_HEAD -- engine guide functions .claude/skills/lecture-notes .claude-plugin AGENTS.md CLAUDE.md FOR-LLM.md llms.txt README.md package.json package-lock.json .nvmrc .gitignore
+npm ci && npm run features && npm run ship -- "template update"
 ```
 
-`courses/`, `books/` and `site.json` stay. If you changed `engine/` for this person, compare first.
+`courses/`, `books/` and `site.json` stay. `NOT ASKED` in the output is a part that came with the new version: ask about it, as in `FOR-LLM.md`, step 3; until then it is at its default. If you changed `engine/` for this person, compare first.

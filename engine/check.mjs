@@ -7,6 +7,8 @@ import { DOUBT, ROOT, SETS, loadSite, readJson, HUES } from "./config.mjs";
 import { parse, findLabel, tex, BLOCKS, NUMBERED, SUMMARY } from "./md.mjs";
 import { CLASSES } from "./classes.mjs";
 import { pdfNumbers } from "./pdf.mjs";
+import { answerFile, answersOf, problems, readAnswers } from "./book-page.mjs";
+import { FEATURES } from "./features.mjs";
 
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
 const only = args.filter((a) => !a.startsWith("--")).map((a) => path.resolve(a));
@@ -28,7 +30,7 @@ function particle(num, text) {
 }
 const POLITE = /(습니다|입니다|합니다|됩니다|세요|이에요|예요|해요|어요|아요)(?=[.?!)\s]|$)/;
 function checkDoc(doc, docs, set) {
-  const { file, lang, meta } = doc, E = (l, m) => err(file, l, m), ln = doc.offset, hw = set === "homework", keys = hw ? ["title", "for"] : ["title", "date"];
+  const { file, lang, meta } = doc, E = (l, m) => err(file, l, m), ln = doc.offset, hw = set === "homework", bk = set === "answers", sheet = hw || bk, keys = hw ? ["title", "for"] : bk ? ["title"] : ["title", "date"];
   if (!doc.hasMeta) return E(1, "no front matter → start the file with ---, title:, date:, ---");
   for (const k of Object.keys(meta)) if (!keys.includes(k)) E(1, `unknown front matter key "${k}" → only ${keys.join(" and ")}`);
   if (!meta.title) E(1, "no title → title: words of the topic");
@@ -39,7 +41,7 @@ function checkDoc(doc, docs, set) {
   const hs = doc.heads, first = doc.tokens[0];
   if (hs.some((h) => h.level === 1)) E(hs.find((h) => h.level === 1).line, "# heading → the title comes from the front matter, sections start with ##");
   if (hs.some((h) => h.level > 3)) E(hs.find((h) => h.level > 3).line, "#### heading → only ## and ###");
-  if (!first || first.type !== "paragraph_open") E(ln + 1, "no introduction → 1 paragraph of 2–4 sentences before the first heading");
+  if (bk) { if (first && first.type !== "block_open") E(ln + 1, "text before the first block → answers hold only ::: problem, solution and remark"); } else if (!first || first.type !== "paragraph_open") E(ln + 1, "no introduction → 1 paragraph of 2–4 sentences before the first heading");
   else if (set === "notes" && doc.tokens[3]?.type !== "heading_open") E(ln + 1, "introduction → one paragraph, then the first ##");
   if (set === "notes") {
     const h2 = hs.filter((h) => h.level === 2), sums = h2.filter((h) => h.summary);
@@ -51,7 +53,7 @@ function checkDoc(doc, docs, set) {
       if (rest[0]?.type !== "bullet_list_open" || rest.at(-1)?.type !== "bullet_list_close" || items < 3 || items > 7) E(sums[0].line, `${SUMMARY[lang]} → one list of 3–7 points and nothing else`);
     }
   } else if (!doc.blocks.some((b) => b.type === "problem")) E(ln + 1, "no ::: problem block");
-  if (hw && hs.length) E(hs[0].line, "heading → homework has only ::: problem, translation and solution, in the order of the sheet");
+  if (sheet && hs.length) E(hs[0].line, hw ? "heading → homework has only ::: problem, translation and solution, in the order of the sheet" : "heading → the answers to a book have only ::: problem, solution and remark");
   hs.forEach((h, i) => {
     if (/^(제?\s*\d+[.)장절]|\d+(\.\d+)+)/.test(h.text)) E(h.line, "heading holds a number → the site numbers it");
     if (h.level === 3 && !hs.slice(0, i).some((x) => x.level === 2)) E(h.line, "### before the first ##");
@@ -63,20 +65,24 @@ function checkDoc(doc, docs, set) {
     if (!BLOCKS[b.type]) return E(b.line, `unknown block "${b.type}" → ${Object.keys(BLOCKS).join(", ")}`);
     if (!b.closed) E(b.line, `::: ${b.type} is not closed → a line with only :::`);
     if (NUMBERED.has(b.type) && !b.title) E(b.line, `::: ${b.type} without a title → ::: ${b.type} Title {#${PREFIX[b.type]}:key}`);
-    const part = hw && b.type === "solution" && !b.label && /^[a-z0-9]{1,4}$/i.test(b.title); // ::: solution a
-    if (!NUMBERED.has(b.type) && (b.title || b.label) && !part) E(b.line, hw && b.type === "solution" ? "::: solution → only the part: ::: solution a" : `::: ${b.type} takes no title and no label`);
+    const part = sheet && b.type === "solution" && !b.label && /^[a-z0-9]{1,4}$/i.test(b.title); // ::: solution a
+    if (!NUMBERED.has(b.type) && (b.title || b.label) && !part) E(b.line, sheet && b.type === "solution" ? "::: solution → only the part: ::: solution a" : `::: ${b.type} takes no title and no label`);
     if (b.label && PREFIX[b.type] && !b.label.startsWith(PREFIX[b.type] + ":")) E(b.line, `label ${b.label} → {#${PREFIX[b.type]}:key}`);
     const prev = doc.blocks[i - 1]?.type;
     if (b.type === "proof" && prev !== "theorem") E(b.line, "proof → directly after its theorem");
-    if (b.type === "solution" && !(hw ? ["problem", "translation", "solution"] : ["example", "problem"]).includes(prev)) E(b.line, "solution → directly after its example or problem");
+    if (b.type === "solution" && !(sheet ? ["problem", "translation", "solution"] : ["example", "problem"]).includes(prev)) E(b.line, "solution → directly after its example or problem");
     if (["example", "problem"].includes(b.type) && doc.blocks[i + (hw && doc.blocks[i + 1]?.type === "translation" ? 2 : 1)]?.type !== "solution") E(b.line, `${b.type} without a solution → ::: solution directly after it`);
     if (b.type === "translation" && !(hw && prev === "problem")) E(b.line, "translation → only in homework, directly after its problem");
+    if (bk && b.type === "problem" && !/^prob:[\w.]+$/.test(b.label)) E(b.line, "problem without its number in the book → {#prob:3.12}");
+    if (bk && b.type === "remark" && prev !== "solution") E(b.line, "remark → once, after the last solution of its problem");
+    if (bk && !["problem", "solution", "remark"].includes(b.type)) E(b.line, `${b.type} → only problem, solution and remark here`);
+    if (bk && b.type === "problem" && !doc.body.split("\n").slice(b.line - doc.offset, b.end - 1 - doc.offset).join("").trim()) E(b.line, `${b.label} says nothing → what is given and what is asked, in your own words, 1–3 sentences`);
     if (hw && b.type === "problem" && !b.label) E(b.line, "problem without a label → {#prob:1}, {#prob:2} … as on the sheet");
-    if (hw && b.type === "solution") {
+    if (sheet && b.type === "solution") {
       if (prev === "solution" && (!b.title || !doc.blocks[i - 1].title)) E(b.line, "several solutions of one problem → each with its part: ::: solution a, ::: solution b");
       const bold = doc.tokens.filter((t) => t.type === "inline" && t.map[0] + 1 + ln > b.line && t.map[0] + 1 + ln < b.end).map((t) => /^\*\*([^*]+)\.\*\*/.exec(t.content)?.[1]).filter(Boolean);
       const last = doc.blocks[i + 1]?.type !== "solution"; // the meaning closes a problem, not every part of it
-      const need = (lang === "ko" ? ["풀이 방향", "답", "결과의 뜻"] : ["Approach", "Answer", "Meaning"]).slice(0, last ? 3 : 2), miss = need.filter((w) => !bold.includes(w));
+      const need = (lang === "ko" ? ["풀이 방향", "답", "결과의 뜻"] : ["Approach", "Answer", "Meaning"]).slice(bk ? 1 : 0, last && hw ? 3 : 2), miss = need.filter((w) => !bold.includes(w));
       if (miss.length) E(b.line, `solution without ${miss.join(", ")} → a paragraph that begins with **${miss[0]}.**`);
     }
   });
@@ -188,6 +194,28 @@ function checkHomework(c, lectures) {
   else if (fs.statSync(path.join(pics, f)).size > 6e5) err(path.join(pics, f), 0, "over 600 kB → make it smaller");
 }
 
+/* ---------- the answers to a textbook (guide/textbook.md) ---------- */
+function checkBook(b) {
+  const file = path.join(b.dir, "index.json"), ix = readJson(file), P = problems(ix), by = {}, dir = path.join(b.dir, "answers");
+  for (const k of ["pages", "sheet", "shift", "crop"]) if (ix.form?.[k] === undefined) err(file, 0, `form.${k} is missing → npm run book -- scan ${b.id}`);
+  for (const q of P) if (!(q.p >= 1 && q.p <= ix.form.pages && q.y >= 0 && q.y < 1) || q.n.split(".")[0] !== q.ch) err(file, 0, `problem ${q.n} → n begins with its chapter, p is a page of the PDF, y a height between 0 and 1`);
+  if (!["ko", "en"].includes(b.lang || "en")) err(path.join(b.dir, "book.json"), 0, 'lang → the language of the book, "ko" or "en"');
+  if (!fs.existsSync(dir)) return;
+  const good = new Set(ix.toc.flatMap((c) => ["ko", "en"].map((l) => path.basename(answerFile(b.dir, c.n, l)))));
+  for (const f of fs.readdirSync(dir)) if (f.endsWith(".md") && !good.has(f)) err(path.join(dir, f), 0, "no such chapter in index.json → 01.ko.md, 01.en.md …");
+  const A = readAnswers(b.dir, ix);
+  for (const [l, docs] of Object.entries(A)) for (const d of docs) {
+    checkDoc(d, docs, "answers");
+    const order = P.filter((q) => q.ch === d.n).map((q) => q.n), got = answersOf(d).map((a) => a.n); let at = -1;
+    for (const a of answersOf(d)) { const i = order.indexOf(a.n); if (i < 0) err(d.file, a.q.line, `${a.n} is not in chapter ${d.n} of index.json`); else if (i <= at) err(d.file, a.q.line, `${a.n} → the order of the book`); at = Math.max(at, i); }
+    for (const [k, v] of d.labels) if (!v.used && v.kind === "eq") err(d.file, v.line, `${k} is never referred to → \\eqref it in the text or remove the \\label`);
+    (by[d.n] ||= []).push(d);
+  }
+  for (const two of Object.values(by)) if (two.length === 2) checkPair(...two);
+  const pics = path.join(dir, "figures");
+  if (fs.existsSync(pics)) for (const f of fs.readdirSync(pics)) if (f.endsWith(".svg")) checkSvg(path.join(pics, f));
+}
+
 /* ---------- drawings ---------- */
 function checkSvg(file) {
   const s = fs.readFileSync(file, "utf8"), E = (m) => err(file, 0, m);
@@ -223,6 +251,7 @@ try { site = loadSite(); } catch (e) { console.log(e.message); process.exit(1); 
 const siteFile = path.join(ROOT, "site.json");
 if (!site.name) err(siteFile, 0, "no name");
 if (!/^https:\/\/[^/]+$/.test(site.origin)) err(siteFile, 0, 'origin → "https://<project>.pages.dev"');
+for (const [k, v] of Object.entries(site.features || {})) if (!FEATURES.some((f) => f.id === k) || typeof v !== "boolean") err(siteFile, 0, `features.${k} → npm run features`);
 for (const term of site.terms) {
   if (!/^\d{4}-[12SW]$/.test(term.id)) err(siteFile, 0, `term ${term.id} → 2027-1, 2027-S, 2027-2 or 2027-W`);
   for (const c of term.courses) {
@@ -278,7 +307,8 @@ for (const b of site.books) { // books of the owner: a finished viewer in site/,
   if (b.course && !site.terms.some((t) => t.courses.some((c) => `${c.term}/${c.id}` === b.course))) err(bj, 0, `course "${b.course}" → <term>/<id> of a course of this site`);
   if (!fs.existsSync(b.figureFile)) err(bj, 0, `no drawing "${b.figure}" → figure.svg in the book folder, or a name of engine/theme/figures`);
   if (b.ready) continue;
-  if (!b.pdfs.length) err(bj, 0, "neither site/index.html nor pdfs → a finished viewer, or PDFs in pdf/");
+  if (b.index) { checkBook(b); continue; }
+  if (!b.pdfs.length) err(bj, 0, `neither index.json nor pdfs → npm run book -- scan ${b.id}, or PDFs of your own in pdf/`);
   for (const p of b.pdfs) {
     if (!p.id || !p.tab) err(bj, 0, "pdfs → { id, tab, ko and/or en }");
     for (const l of ["ko", "en"]) if (p[l] && !fs.existsSync(path.join(b.dir, "pdf", p[l]))) err(bj, 0, `pdf/${p[l]} does not exist`);
@@ -288,6 +318,7 @@ for (const b of site.books) { // books of the owner: a finished viewer in site/,
 try { // course material must stay out of the repository
   const list = execFileSync("git", ["-C", ROOT, "ls-files", "-co", "--exclude-standard"], { maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }).toString().split("\n");
   for (const f of list) if (!/^courses\/[^/]+\/[^/]+\/homework\/mine\//.test(f) && /(^|\/)sources\/|(^|\/)homework\/files\/|(^|\/)\.env$|\.(pptx?|hwpx?|docx?|zip)$/i.test(f)) errs.push(`${f}  course material or a secret → keep it in sources/, never commit it`);
+  for (const f of list) if (/\.pdf$/i.test(f) && !/^(courses\/[^/]+\/[^/]+|books\/[^/]+)\/(pdf|site)\/|\/homework\/mine\//.test(f)) errs.push(`${f}  a loose PDF → a textbook or handout belongs in sources/, a document of your own in pdf/ (guide/course.md)`);
 } catch { /* not a git repository */ }
 
 if (errs.length) {

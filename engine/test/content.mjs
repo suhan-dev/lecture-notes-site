@@ -15,7 +15,7 @@ for (const [id, name] of [["mechanics", "일반역학"], ["secret", "비밀 과�
 }
 const edit = (f, change) => { const p = path.join(out, f), d = JSON.parse(fs.readFileSync(p, "utf8")); change(d); fs.writeFileSync(p, JSON.stringify(d)); };
 edit("courses/2027-1/secret/course.json", (d) => { d.private = true; });
-edit("site.json", (d) => { d.books = ["sk3"]; });
+edit("site.json", (d) => { d.books = ["sk3"]; d.features = { sync: true }; });
 edit("courses/2027-1/mechanics/course.json", (d) => { d.textbooks = [{ id: "sk3", name: "공개 교재" }, { id: "open", name: "둘째 교재" }]; });
 edit("courses/2027-1/secret/course.json", (d) => { d.textbooks = [{ id: "hidden", name: "비밀 과목의 교재" }]; });
 // homework of the open course: the owner alone may see it

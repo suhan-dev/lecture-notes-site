@@ -1,6 +1,6 @@
 // node engine/test/shelf.mjs <site> <state folder> <a small PDF with contents> [folder for pictures]
 // Everybody's own textbooks (engine/reader), in a browser: a guest's PDF never leaves the browser, the owner's is on every device
-// where functions/api/book.js is there, and stays in the browser like a guest's where it is not.
+// where the feature sync is on (site.json), and stays in the browser like a guest's where it is off.
 // Against this repository's own dist, served like in guide/engine.md. Playwright comes from the computer, not from package.json.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,9 +9,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { ROOT } from "../config.mjs";
+import { on } from "../features.mjs";
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT || "/opt/")("playwright");
-const [base, state, pdf, pics] = process.argv.slice(2), size = fs.statSync(pdf).size, ACCOUNT = fs.existsSync(path.join(ROOT, "functions/api/book.js"));
+const [base, state, pdf, pics] = process.argv.slice(2), size = fs.statSync(pdf).size, ACCOUNT = on(JSON.parse(fs.readFileSync(path.join(ROOT, "site.json"), "utf8")), "sync");
 await fetch(base + "/", { headers: { Cookie: `sid=${"0".repeat(64)}` } }); // makes the tables
 const db = new DatabaseSync(fs.readdirSync(state, { recursive: true }).map((f) => path.join(state, f)).filter((f) => /D1Database.*\.sqlite$/.test(f) && !/metadata/.test(f))[0]);
 const signIn = (email) => { const t = randomBytes(32).toString("hex"); db.prepare("INSERT INTO sessions VALUES (?, ?, ?)").run(createHash("sha256").update(t).digest("hex"), email, Date.now() + 1e9); return t; };

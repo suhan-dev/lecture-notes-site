@@ -8,3 +8,7 @@ preview/
 # course material (slides, textbooks, exams) never goes on the site
 sources/
 courses/*/*/homework/files/
+books/*/look/
+courses/*/*/latex/build/
+# made by npm run print
+courses/*/*/exam/*.pdf

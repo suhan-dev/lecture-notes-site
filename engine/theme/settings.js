@@ -79,11 +79,12 @@
   $("model").addEventListener("change", function () { call("/api/ai", "PUT", { model: $("model").value }).then(function (r) { if (r.ok) $("ainote").textContent = "이제 " + $("model").selectedOptions[0].textContent + " 모델이 답합니다."; }); });
   twice($("wipe"), "지난 대화 모두 지우기", "정말 모두 지우기", function () { return call("/api/chats", "DELETE", { all: true }).then(function (r) { if (r.ok) $("ainote").textContent = "대화를 모두 지웠습니다."; }); });
 
+  var off = (document.documentElement.dataset.off || "").split(" "), has = function (id) { return off.indexOf(id) < 0; }; // engine/features.mjs
   call("/api/me").then(function (me) {
     owner = me.owner;
     $("email").textContent = me.email + (me.owner ? " (주인)" : "");
-    call("/api/ai").then(function (r) { if (r.ok) { showAi(r); $("ai").hidden = false; if (location.hash === "#ai") $("ai").scrollIntoView(); } });
-    if (me.owner) { var hw = document.createElement("a"); hw.href = "/me/hw/"; hw.textContent = "과제"; document.querySelector(".top nav").prepend(hw); }
+    if (has("ask")) call("/api/ai").then(function (r) { if (r.ok) { showAi(r); $("ai").hidden = false; if (location.hash === "#ai") $("ai").scrollIntoView(); } });
+    if (me.owner && has("homework")) { var hw = document.createElement("a"); hw.href = "/me/hw/"; hw.textContent = "과제"; document.querySelector(".top nav").prepend(hw); }
     if (me.owner) call("/api/members").then(function (r) { $("guests").hidden = false; show(r); });
   });
 })();

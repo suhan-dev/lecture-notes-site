@@ -2,7 +2,7 @@
    B.bare: 색인과 답은 있지만 글리프 표(glyphs.json)는 없는 책. 식을 LaTeX로 복사하기가 빠지고, 번역할 때는 고른 줄의 그림도 함께 보낸다(B.tr: 번역 도구가 있는 책). B.scan: 글자 층이 없는 스캔본.
    색인이 없으면 차례, 쪽 번호, 판형을 PDF에서 읽는다(plain.js). B.account: PDF를 계정에도 둔다(주인만). 아니면 이 브라우저에만 둔다 */
 import * as store from './store.js';import{rawPage}from'./glyphs.js';import{blocks,copyOut,eqTex}from'./tex.js';import{lib,openPdf,PJ}from'./doc.js';
-const B=window.BOOK,TR=B.plain||B.scan||B.bare&&!B.tr?null:await import(new URL((B.tr||B.share||'')+'tr.js',document.baseURI)),ACC=!B.plain||!!B.account,$=s=>document.querySelector(s),el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a))k=='on'?Object.entries(v).forEach(([n,f])=>e.addEventListener(n,f)):v!=null&&v!==false&&e.setAttribute(k,v===true?'':v);e.append(...c.filter(x=>x!=null));return e};
+const B=window.BOOK,TR=B.plain||B.scan||B.bare&&!B.tr?null:await import(new URL((B.tr||B.share||'')+'tr.js',document.baseURI)),ACC=B.plain?!!B.account:B.account!==false,$=s=>document.querySelector(s),el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a))k=='on'?Object.entries(v).forEach(([n,f])=>e.addEventListener(n,f)):v!=null&&v!==false&&e.setAttribute(k,v===true?'':v);e.append(...c.filter(x=>x!=null));return e};
 const KEY='rd-'+B.id,MEMO='rdm-'+B.id,ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 /* 저장은 둘로 나눈다. rd-<id>는 읽던 자리와 펼친 답이라 계정을 따라 다른 기기로 옮겨 가고, rdv-<id>는 확대율처럼 이 기기에만 맞는 것이다. 바뀐 것이 없으면 쓰지 않는다(새 기기의 빈 값이 계정의 자리를 덮지 않게) */
 const GO=['p','f','al','open','shift'],HERE=['z','side','t','w','view'],only=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
@@ -15,6 +15,7 @@ const save=()=>{clearTimeout(st);for(const[k,ks]of[[KEY,GO],['rdv-'+B.id,HERE]])
 const phone=matchMedia('(max-width:899px)'),touch=matchMedia('(pointer:coarse)');
 const toast=t=>{const o=$('#toast');o.textContent=t;o.classList.add('on');clearTimeout(o.t);o.t=setTimeout(()=>o.classList.remove('on'),2600)};
 const rich=h=>{const b=el('b');b.innerHTML=h;return b},bare=h=>h.replace(/<[^>]+>/g,'');
+if(B.langs?.length==1)S.al=B.langs[0];
 /* 자리는 늘 PDF에서 센 쪽으로 두고, 책에 적힌 번호는 보여 줄 때만 쓴다: 책 쪽 = 자리 - shift */
 const shift=()=>S.shift??B.shift??0,num=p=>p-shift(),pl=p=>num(p)>=1?`${num(p)}쪽`:`앞 ${p+B.off}쪽`;
 
@@ -51,9 +52,11 @@ function show(d){doc=d;PG.clear();$('#pick').hidden=true;if(!V){bus=new W.EventB
 const pv=n=>V?._pages[n-1],dv=n=>pv(n)?.div;
 function pageW(){const v=pv(1)?.viewport;return v?v.width/v.scale:B.sheet[0]}
 /* 크기: 'text'는 본문 폭, 'page'는 쪽 폭, 숫자는 책 1pt가 화면 몇 px인지 */
-function fit(){if(!V?.pagesCount)return;const w=vc.clientWidth;const z=S.z??(phone.matches?'text':'page');const c=B.crop;let u=z=='text'?Math.min(2.1,w/((c[1]-c[0])*B.sheet[0])):z=='page'?Math.min(1.9,(w-(phone.matches?0:20))/B.sheet[0]):z;
+/* 좁은 화면에서는 본문 오른쪽에 '답' 단추 하나가 들어갈 자리를 남긴다 */
+const PC=B.ans&&!Array.isArray((B.cut||B.crop)[0])?[B.crop[0],Math.min(1,B.crop[1]+.022)]:B.crop;
+function fit(){if(!V?.pagesCount)return;const w=vc.clientWidth;const z=S.z??(phone.matches?'text':'page');const c=PC;let u=z=='text'?Math.min(2.1,w/((c[1]-c[0])*B.sheet[0])):z=='page'?Math.min(1.9,(w-(phone.matches?0:20))/B.sheet[0]):z;
   hold=performance.now()+300;const s=u/scale0;if(Math.abs((V.currentScale||0)-s)>.0005)V.currentScale=s;centre()}
-function centre(){const d=dv(B.plain&&V?.currentPageNumber||1);if(!d)return;const c=B.crop,w=d.clientWidth;const mid=d.offsetLeft+w*(c[0]+c[1])/2;vc.scrollLeft=w>vc.clientWidth?mid-vc.clientWidth/2:0}
+function centre(){const d=dv(B.plain&&V?.currentPageNumber||1);if(!d)return;const c=PC,w=d.clientWidth;const mid=d.offsetLeft+w*(c[0]+c[1])/2;vc.scrollLeft=w>vc.clientWidth?mid-vc.clientWidth/2:0}
 function place(p,f,off=0){const d=dv(p+B.off);if(!d)return;hold=performance.now()+300;vc.scrollTop=d.offsetTop+d.clientHeight*f-off;vc.scrollTop<1&&(vc.scrollTop=0)}
 function spot(off=0){const y=vc.scrollTop+off;let n=V.currentPageNumber||1;while(n>1&&dv(n).offsetTop>y)n--;while(n<V.pagesCount&&dv(n+1).offsetTop<=y)n++;const d=dv(n);return{p:n-B.off,f:Math.max(0,Math.min(1,(y-d.offsetTop)/d.clientHeight))}}
 let cur=null,curq=null;
@@ -169,10 +172,10 @@ let pch=null,popen=null,want=null,stale=false;const pn=n=>B.probmap?B.probmap[n]
 /* 가려져 있을 때는 폭을 알 수 없으므로 다시 보일 때 그린다 */
 function probs(){const box=$('#prob'),y=box.scrollTop;if(!box.clientWidth){stale=true;return}stale=false;const c=B.toc.find(c=>c.n==pch)||B.toc[0];if(pch!=c.n)pch=c.n;const sel=el('select',{'aria-label':'장',on:{change:e=>{pch=e.target.value;popen=null;probs();box.scrollTop=0}}},...B.toc.filter(c=>c.probs?.length).map(c=>el('option',{value:c.n,selected:c.n==pch},`${c.n}장 ${c.ko}`)));
   const lang=el('span',{class:'seg',role:'group','aria-label':'풀이 언어'},...[['ko','한글'],['en','English']].map(([v,t])=>el('button',{'aria-pressed':String(S.al==v),on:{click:()=>{S.al=v;keep();probs()}}},t)));
-  box.replaceChildren(el('div',{class:'ph'},sel,lang,B.book&&el('a',{class:'bk',href:B.book,target:'_blank',rel:'noopener'},'풀이집 PDF')),...(c.probs||[]).map(q=>{const m=pn(q.n),on=popen==q.n;
+  box.replaceChildren(el('div',{class:'ph'},sel,!B.langs||B.langs.length>1?lang:null,B.book&&el('a',{class:'bk',href:B.book,target:'_blank',rel:'noopener'},'풀이집 PDF')),...(c.probs||[]).map(q=>{const m=pn(q.n),on=popen==q.n;
     return el('section',{class:`pr${on?' open':''}${curq==q.n?' now':''}`,'data-n':q.n},el('div',{class:'pt'},el('button',{'aria-expanded':String(on),on:{click:()=>{popen=on?null:q.n;probs()}}},el('i',{},q.n),rich(m&&B.titles?.[m]||'문제 '+q.n)),el('a',{href:'#q'+q.n,'data-go':'q'+q.n,title:'교재의 이 쪽으로'},pl(q.p))),on?problem(q,m):null)}));box.scrollTop=y;qaAll()}
 const PT=(k,l)=>k=='all'?(l=='ko'?'풀이':'Solution'):k=='note'?(l=='ko'?'해설':'Remarks'):`(${k})`;
-function problem(q,m){const n=q.n,l=S.al,A=has(n),b=el('div',{class:'pb'});if(doc)b.append(shot(q));if(m&&(l=='ko'||!doc))b.append(text(m,'q','gist'));if(!A){b.append(el('p',{class:'empty'},B.wait||'이 문제에 맞는 풀이가 풀이집에 없습니다.'));return b}
+function problem(q,m){const n=q.n,l=S.al,A=has(n),b=el('div',{class:'pb'});if(doc)b.append(shot(q));if(m&&(l!=(B.lang||'en')||!doc))b.append(text(m,'q','gist'));if(!A){b.append(el('p',{class:'empty'},B.wait||'이 문제에 맞는 풀이가 풀이집에 없습니다.'));return b}
   const row=el('div',{class:'row',role:'group','aria-label':'답'}),box=el('div'),N={};const put=v=>{S.open[n]=v;keep();draw();qaAll()},draw=()=>{const O=opened(n),all=O.length==A.length;
     row.replaceChildren(el('button',{class:'btn','aria-pressed':String(all),on:{click:()=>put(all?[]:[...A])}},all?'답 접기':'답 보기'),...(A.length>1?A.map(k=>el('button',{class:'btn','aria-pressed':String(O.includes(k)),'aria-label':PT(k,l)+' 답',on:{click:()=>put(O.includes(k)?O.filter(x=>x!=k):[...O,k])}},PT(k,l))):[]));
     box.replaceChildren(...O.map(k=>N[k]??=el('div',{class:'an'},A.length>1?el('h4',{},PT(k,l)):null,text(m,k))))};draw();b.append(row,box);return b}
@@ -181,12 +184,12 @@ function text(m,k,cls=''){const l=S.al,a=el('div',{class:'ans book '+cls,lang:l}
 /* 문제는 읽는 사람의 PDF에서 그때 오려 온다: 번호가 있는 줄부터 다음 문제 앞까지(색인에 end가 있으면 거기까지, wide면 그림까지 들어가는 폭으로). 글자 층도 같이 얹으므로 고르고 복사할 수 있다 */
 /* 글이 놓인 폭. 왼쪽과 오른쪽 쪽의 여백이 다른 책은 [[짝수 쪽], [홀수 쪽]]이고 두 폭은 같다 */
 const SHOT=new Map(),CUT=B.cut||B.crop,pair=Array.isArray(CUT[0]),cutOf=p=>pair?CUT[p&1]:CUT;let STOP=null,TOP=0;
-function area(q){STOP??=[...PROBS,...B.toc.map(c=>({p:c.p,y:0})),...(B.extra||[]).map(x=>({p:x.p,y:0})),{p:B.pages-B.off+1,y:0}].sort((a,b)=>a.p-b.p||a.y-b.y);TOP||=Math.min(...PROBS.map(x=>x.y))-.006;
+/* 두 단으로 짠 책의 문제는 조각(box: [쪽, 위, 아래, 왼쪽, 오른쪽])을 색인에 가지고 있다 */function area(q){if(q.box)return q.box;STOP??=[...PROBS,...B.toc.map(c=>({p:c.p,y:0})),...(B.extra||[]).map(x=>({p:x.p,y:0})),{p:B.pages-B.off+1,y:0}].sort((a,b)=>a.p-b.p||a.y-b.y);TOP||=Math.min(...PROBS.map(x=>x.y))-.006;
   const e=q.end||STOP.find(x=>x.p>q.p||x.p==q.p&&x.y>q.y),R=[[q.p,q.y,e.p==q.p?e.y:1]];for(let p=q.p+1;p<=e.p;p++){const y=p==e.p?e.y:1;if(y>TOP+.02)R.push([p,TOP,y])}return R}
-function shot(q){const box=$('#prob'),cs=getComputedStyle(box),w=Math.round(Math.min(box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),(cutOf(0)[1]-cutOf(0)[0])*B.sheet[0]*1.5)),had=SHOT.get(q.n);if(had&&had.w==w&&had.doc==doc)return had.el;
+function shot(q){const box=$('#prob'),cs=getComputedStyle(box),[c0,c1]=q.box?q.box[0].slice(3):cutOf(0),w=Math.round(Math.min(box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),(c1-c0)*B.sheet[0]*1.5)),had=SHOT.get(q.n);if(had&&had.w==w&&had.doc==doc)return had.el;
   const e=el('div',{class:'shot',style:`min-height:${Math.round(w*.12)}px`});SHOT.set(q.n,{w,doc,el:e});if(SHOT.size>12)SHOT.delete(SHOT.keys().next().value);
   (async()=>{const P=[];for(const r of area(q))P.push(await cut(r,w,q.wide));e.style.minHeight='';e.replaceChildren(...P.filter(Boolean))})().catch(x=>{console.warn('문제 오리기',q.n,x);SHOT.delete(q.n);e.remove()});return e}
-async function cut([p,y0,y1],w,wide){const n=p+B.off,g=await doc.getPage(n),v1=g.getViewport({scale:1}),[c0,c1]=wide?B.crop:cutOf(p),k=w/((c1-c0)*v1.width),d=Math.min(devicePixelRatio||1,3),r=k*d,H=v1.height*r,a=Math.max(0,y0-.03),b=Math.min(1,y1+.02);
+async function cut([p,y0,y1,...own],w,wide){const n=p+B.off,g=await doc.getPage(n),v1=g.getViewport({scale:1}),[c0,c1]=own.length?own:wide?B.crop:cutOf(p),k=w/((c1-c0)*v1.width),d=Math.min(devicePixelRatio||1,3),r=k*d,H=v1.height*r,a=Math.max(0,y0-.03),b=Math.min(1,y1+.02);
   const cv=el('canvas');cv.width=Math.round(w*d);cv.height=Math.round((b-a)*H);const cx=cv.getContext('2d',{willReadFrequently:true});await g.render({canvas:cv,canvasContext:cx,viewport:g.getViewport({scale:r,offsetX:-c0*v1.width*r,offsetY:-a*H})}).promise;
   /* 글줄 사이의 빈 줄에서 자른다. 번호의 높이 둘레에서 먹이 가장 적은 줄을 고른다: 줄에 키 큰 식이 있으면 위로 올라가고, 촘촘한 스캔본에서는 첨자의 꼬리를 자르지 않는다 */
   const W=cv.width,N=cv.height,D=new Uint32Array(cx.getImageData(0,0,W,N).data.buffer),C=new Uint16Array(N);for(let i=0;i<N;i++){let c=0;for(let j=i*W,z=j+W;j<z;j++)if((D[j]&255)<150)c++;C[i]=c}
@@ -198,7 +201,7 @@ async function cut([p,y0,y1],w,wide){const n=p+B.off,g=await doc.getPage(n),v1=g
 let pw=0,pt=0;if($('#prob'))new ResizeObserver(()=>{const w=$('#prob').clientWidth;if(!w)return;if(stale){pw=w;fill();return}if(w==pw)return;const was=pw;pw=w;if(was&&popen){clearTimeout(pt);pt=setTimeout(probs,250)}}).observe($('#prob'));
 /* 교재의 문제 옆에 놓는 단추. 쪽 여백이 좁으면(휴대폰) "답"만 적는다 */
 const shown=n=>phone.matches?popen==n&&S.view=='prob'&&opened(n).length>0:peek?.n==n;
-function qas(n){const d=dv(n);if(!d||!B.ans)return;d.querySelectorAll('.qa').forEach(x=>x.remove());const[c0,c1]=pair?cutOf(n-B.off):[0,B.crop[1]],left=c0>1-c1,c=left?c0:c1,room=left?c0:1-c1,slim=room*d.clientWidth<58||d.clientWidth>vc.clientWidth+2;for(const q of PROBS)if(q.p+B.off==n&&has(q.n)){const on=shown(q.n);d.append(el('button',{class:'qa'+(slim?' slim':'')+(left?' left':pair?' right':''),'aria-pressed':String(on),'aria-label':`문제 ${q.n} ${on?'답 접기':'답 보기'}`,style:`left:${c*100}%;top:${((q.y+.0095)*100).toFixed(2)}%`,on:{click:()=>reveal(q.n)}},slim?'답':on?'답 접기':'답 보기'))}}
+function qas(n){const d=dv(n);if(!d||!B.ans)return;d.querySelectorAll('.qa').forEach(x=>x.remove());const[c0,c1]=pair?cutOf(n-B.off):[0,B.crop[1]],left=c0>1-c1,c=left?c0:c1,room=left?c0:1-c1,slim=room*d.clientWidth<58||d.clientWidth>vc.clientWidth+2;for(const q of PROBS)if(q.p+B.off==n&&has(q.n)){const on=shown(q.n),tight=slim||q.box,x=q.box?q.box[0][4]:tight&&!left&&!pair?PC[1]:c;d.append(el('button',{class:'qa'+(tight?' slim':'')+(q.box?'':left?' left':pair?' right':''),'aria-pressed':String(on),'aria-label':`문제 ${q.n} ${on?'답 접기':'답 보기'}`,style:`left:${x*100}%;top:${((q.y+.0095)*100).toFixed(2)}%`,on:{click:()=>reveal(q.n)}},tight?'답':on?'답 접기':'답 보기'))}}
 const qaAll=()=>{if(V?.pagesCount)for(const v of V.getCachedPageViews?[...V.getCachedPageViews()]:[])qas(v.id)};
 function reveal(n){if(!phone.matches)return beside(peek?.n==n?null:n);if(shown(n)){S.open[n]=[];keep();probs();return}want=n;S.open[n]=[...has(n)];tab('prob')}
 /* 메모 */

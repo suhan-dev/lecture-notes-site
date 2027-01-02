@@ -1,0 +1,18 @@
+# lecture-notes-site
+
+> A template and one skill for a person's own lecture notes site: class material in, numbered lecture notes out (Korean, English or both), published on Cloudflare Pages for the people they invite. Textbook reader with worked answers beside the page, homework from Canvas, exam preparation, LaTeX PDFs. Free plans only.
+
+- [FOR-LLM.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/FOR-LLM.md): start here when somebody wants such a site. The whole set-up, with a question to the person before every part
+- [AGENTS.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/AGENTS.md): start here in a copy that already runs. Which guide for which task
+- [README.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/README.md): for people, in Korean
+
+## Guides
+
+- [notes.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/notes.md): write a lecture
+- [material.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/material.md): read handwriting, slides, photos; [recordings.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/recordings.md)
+- [textbook.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/textbook.md): textbooks and worked answers
+- [exam.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/exam.md): mock exams, cheat sheets; [problems.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/problems.md): problem sets
+- [homework.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/homework.md), [etl.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/etl.md): homework and files from Canvas
+- [latex.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/latex.md): notes as a typeset PDF
+- [setup.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/setup.md): Cloudflare, sign-in, newer version; [ask.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/ask.md): question window
+- [course.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/course.md), [figures.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/figures.md), [engine.md](https://raw.githubusercontent.com/suhan-dev/lecture-notes-site/main/guide/engine.md)

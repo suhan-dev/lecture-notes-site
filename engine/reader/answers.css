@@ -1,0 +1,7 @@
+/* 사이트의 글 형식(engine/md.mjs, KaTeX)으로 쓴 풀이를 뷰어의 답 자리에 놓을 때. 쪽의 나머지는 reader.css */
+.own .book{--serif:var(--ui);--narrow:var(--ui);font-family:var(--ui);line-height:1.7}.own .pt>button>i,.own #peek h2 i,.own .an h4{font-family:var(--ui)}
+.own .ans strong{font-weight:650}.own .ans :is(p,li)+p{margin-top:.6em}
+.eq{justify-content:center;position:relative}.eq-m{flex:1 1 auto;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;text-align:center;padding:.15em 0;scrollbar-width:thin;outline-offset:-2px}.eq-n{flex:none;font-variant-numeric:tabular-nums}
+.ans .katex{font-size:1.08em}.ans .katex-display{margin:0}.ans .katex-display>.katex{white-space:nowrap}.bad{color:#b3261e}
+.ans figure{margin:1em 0;text-align:center}.ans figcaption{font-size:.9em;line-height:1.5;color:var(--dim);margin-top:.4em}.ans .tbl{overflow-x:auto;margin:.8em 0}
+.ans .fig{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;stroke:none}

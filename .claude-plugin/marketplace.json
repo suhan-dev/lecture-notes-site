@@ -1,0 +1,18 @@
+{
+  "name": "lecture-notes-site",
+  "owner": { "name": "suhan-dev" },
+  "metadata": {
+    "description": "A person's own lecture notes site: notes from class material, textbooks with worked answers, homework, exam preparation, sharing by invitation.",
+    "version": "2.0.0"
+  },
+  "plugins": [
+    {
+      "name": "lecture-notes",
+      "version": "2.0.0",
+      "description": "Makes and runs a private lecture notes site on Cloudflare, and writes the notes for it from slides, handwriting and recordings.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./.claude/skills/lecture-notes"]
+    }
+  ]
+}

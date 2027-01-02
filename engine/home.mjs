@@ -29,8 +29,8 @@ function facts(kit, x, mine) {
   if (pdf) for (const p of pdf.docs) { const n = pdf.info[p.id].pages; notes.push(row(`${pdf.url}?doc=${p.id}`, esc(p.tab), `${n.ko || Object.values(n)[0]}쪽`)); }
   notes.push(...x.docs.filter((d) => mine || !d.private).map((d) => row(course.url + d.at, esc(d.tab), d.pages ? `${d.pages}쪽` : "")));
   out.push(["노트", notes.join("") || `<li class="no">${course.note ? esc(course.note) : "아직 없습니다"}</li>`, course.ready]);
-  out.push(["교재", shelf(course, mine)]);
-  if (mine && (course.homework.length || x.now)) out.push(["과제", brief(kit, course) || `<li class="no">${course.etl ? "아직 없습니다" : "eTL에 과목이 열리면 나옵니다"}</li>`]);
+  if (kit.has("textbooks") || (mine && course.books.length)) out.push(["교재", shelf(course, mine)]);
+  if (mine && kit.has("homework") && (course.homework.length || x.now)) out.push(["과제", brief(kit, course) || `<li class="no">${course.etl ? "아직 없습니다" : "eTL에 과목이 열리면 나옵니다"}</li>`]);
   return out.map(([k, v, flow]) => `<div><dt>${k}</dt><dd>${v.startsWith("<ul") ? v : `<ul${flow ? ' class="flow"' : ""}>${v}</ul>`}</dd></div>`).join("");
 }
 
@@ -43,7 +43,7 @@ ${url ? `<a class="cv" href="${url}" tabindex="-1" aria-hidden="true">${cover(co
 </li>`;
 }
 
-export const top = (kit, mine, here = "") => `<header class="top"><a class="site" href="/">${esc(kit.site.name)}</a><nav>${[["/books/", "교재"], mine && ["/me/hw/", "과제"], ["/settings/", "설정"]].filter(Boolean).map(([u, t]) => (t === here ? `<b>${t}</b>` : `<a href="${u}">${t}</a>`)).join("")}</nav></header>`;
+export const top = (kit, mine, here = "") => `<header class="top"><a class="site" href="/">${esc(kit.site.name)}</a><nav>${[kit.has("textbooks") && ["/books/", "교재"], mine && kit.has("homework") && ["/me/hw/", "과제"], ["/settings/", "설정"]].filter(Boolean).map(([u, t]) => (t === here ? `<b>${t}</b>` : `<a href="${u}">${t}</a>`)).join("")}</nav></header>`;
 
 /** built: every course with what was made of it, in the order of site.json. Home holds the terms of the newest year, the rest is one page further */
 export function homePages(kit, built, { ogHead, hwHead, shelfHead }) {
@@ -54,7 +54,7 @@ export function homePages(kit, built, { ogHead, hwHead, shelfHead }) {
       return list.length ? { id: t.id, html: (head) => `<section class="term" id="t${t.id}">\n${head(`<${h}>${termLabel(t.id)}</${h}>`)}\n<ul class="courses">\n${list.map((x) => block(kit, x, mine, h === "h1" && !i ? "h2" : "h3")).join("\n")}\n</ul>\n</section>` } : null;
     };
     const now = kit.site.terms.filter(isNow).map((t, i) => term(t, i, i ? "h2" : "h1")).filter(Boolean), old = kit.site.terms.filter((t) => !isNow(t)).map((t, i) => term(t, i, "h2")).filter(Boolean);
-    const at = mine ? "me/" : "", head = mine ? hwHead : ogHead, next = mine ? soon(kit, built.map((x) => x.course)) : "";
+    const at = mine ? "me/" : "", head = mine ? hwHead : ogHead, next = mine && kit.has("homework") ? soon(kit, built.map((x) => x.course)) : "";
     const loose = mine ? kit.site.books.filter((b) => !b.course) : []; // books that belong to no course
     const link = old.length ? '<a class="go" href="/past/">이전 학기 보기</a>' : "";
     kit.write(`${at}index.html`, kit.shell({ title: kit.site.name, cls: "home", head, more: shelfHead, body: `${top(kit, mine)}
