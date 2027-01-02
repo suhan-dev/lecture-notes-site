@@ -1,7 +1,8 @@
 /* 교재 뷰어. 책은 둘 가운데 하나다: 색인이 있는 책(books/<id>/site/book.js가 window.BOOK을 만든다)과 색인이 없는 PDF(B.plain, open.js가 만든다).
+   B.bare: 색인과 답은 있지만 글리프 표(glyphs.json)는 없는 책. 식을 LaTeX로 복사하기와 번역만 빠진다. B.scan: 글자 층이 없는 스캔본.
    색인이 없으면 차례, 쪽 번호, 판형을 PDF에서 읽는다(plain.js). B.account: PDF를 계정에도 둔다(주인만). 아니면 이 브라우저에만 둔다 */
 import * as store from './store.js';import{rawPage}from'./glyphs.js';import{blocks,copyOut,eqTex}from'./tex.js';import{lib,openPdf,PJ}from'./doc.js';
-const B=window.BOOK,TR=B.plain||B.scan?null:await import(new URL((B.share||'')+'tr.js',document.baseURI)),ACC=!B.plain||!!B.account,$=s=>document.querySelector(s),el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a))k=='on'?Object.entries(v).forEach(([n,f])=>e.addEventListener(n,f)):v!=null&&v!==false&&e.setAttribute(k,v===true?'':v);e.append(...c.filter(x=>x!=null));return e};
+const B=window.BOOK,TR=B.plain||B.scan||B.bare?null:await import(new URL((B.share||'')+'tr.js',document.baseURI)),ACC=!B.plain||!!B.account,$=s=>document.querySelector(s),el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a))k=='on'?Object.entries(v).forEach(([n,f])=>e.addEventListener(n,f)):v!=null&&v!==false&&e.setAttribute(k,v===true?'':v);e.append(...c.filter(x=>x!=null));return e};
 const KEY='rd-'+B.id,MEMO='rdm-'+B.id,ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 /* 저장은 둘로 나눈다. rd-<id>는 읽던 자리와 펼친 답이라 계정을 따라 다른 기기로 옮겨 가고, rdv-<id>는 확대율처럼 이 기기에만 맞는 것이다. 바뀐 것이 없으면 쓰지 않는다(새 기기의 빈 값이 계정의 자리를 덮지 않게) */
 const GO=['p','f','al','open','shift'],HERE=['z','side','t','w','view'],only=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
@@ -20,10 +21,10 @@ const shift=()=>S.shift??B.shift??0,num=p=>p-shift(),pl=p=>num(p)>=1?`${num(p)}�
 /* ── 자리 이름표: 번호 → 책 쪽과 높이 ── */
 const T={},LIST=[];const NAME={s:'절',e:'식',f:'그림',t:'표',q:'문제',thm:'정리',lem:'보조정리',def:'정의',eg:'예제'};
 const lab=k=>{const m=k.match(/^(thm|lem|def|eg|[seftqp])(.+)$/);return!m?k:m[1]=='s'?m[2]+'절':m[1]=='e'?`식 (${m[2]})`:m[1]=='p'?m[2]+'쪽':NAME[m[1]]+' '+m[2]};
-let PROBS=[];function index(){for(const k in T)delete T[k];LIST.length=0;
+let PROBS=[];/* 절에 번호가 없는 책에서는 색인이 붙인 이름(id)으로 부른다 */const sid=s=>s.id||s.n;function index(){for(const k in T)delete T[k];LIST.length=0;
 for(const x of B.outline||[]){if(x.q)x.p=x.q+shift();T[x.k]=x;LIST.push(x);if(x.n)T[(/\./.test(x.n)?'s':'c')+x.n]??=x}
 for(const c of B.toc){T['c'+c.n]={p:c.p,y:0};
-  for(const s of c.secs||[]){T['s'+s.n]=s;LIST.push({k:'s'+s.n,n:s.n,sec:s.n,ch:c.n,...s,...(s===c.secs[0]&&s.p-c.p<2?{p:c.p,y:0}:{})});for(const u of s.subs||[]){T['s'+u.n]=u;LIST.push({k:'s'+u.n,n:u.n,sec:s.n,ch:c.n,sub:true,...u})}
+  for(const s of c.secs||[]){T['s'+sid(s)]=s;LIST.push({k:'s'+sid(s),n:s.n,sec:sid(s),ch:c.n,...s,...(s===c.secs[0]&&s.p-c.p<2?{p:c.p,y:0}:{})});for(const u of s.subs||[]){T['s'+sid(u)]=u;LIST.push({k:'s'+sid(u),n:u.n,sec:sid(s),ch:c.n,sub:true,...u})}
     for(const[a,p]of[['figs','f'],['tabs','t'],['egs','eg']])for(const x of s[a]||[])T[p+x.n]=x;for(const x of s.thms||[])T[x.kind+x.n]=x}
   if(c.probsat)LIST.push({k:'P'+c.n,n:'',sec:'P'+c.n,ch:c.n,ko:'연습문제',en:'Problems',...c.probsat});
   for(const q of c.probs||[])T['q'+q.n]=q;for(const[n,v]of Object.entries(c.eqs||{}))T['e'+n]={p:v[0],y:v[1]}}
@@ -35,7 +36,7 @@ const at=(L,p,y)=>{let r=null;for(const x of L){if(x.p>p||x.p==p&&x.y>y)break;r=
 
 /* ── PDF ── */
 let L,W,V=null,doc=null,bus,link,find;const vc=$('#vc');let hold=0,scale0=96/72;
-async function openDoc(m,file){L=await lib();W??=await import(PJ+'pdf_viewer.js');const fontExtraProperties=!B.scan&&!B.plain;if(file)return openPdf(file,{fontExtraProperties});
+async function openDoc(m,file){L=await lib();W??=await import(PJ+'pdf_viewer.js');const fontExtraProperties=!B.scan&&!B.plain&&!B.bare;if(file)return openPdf(file,{fontExtraProperties});
   return openPdf(m,{fontExtraProperties},(a,b)=>store.read(B.id,m,a,b),async again=>{if(!m.up)return pick('저장해 둔 파일을 읽지 못했습니다. 파일을 다시 골라 주세요.');/* 아직 받지 않은 쪽: 연결이 돌아오면 이어진다 */
     toast('이 쪽을 내 계정에서 받지 못했습니다. 연결되면 이어집니다');const r=await store.remote(B.id);if(r!==undefined&&r?.up!==m.up)return share(m,false,r);setTimeout(again,4000)})}
 /* 색인이 없는 책: 판형과 쪽 번호는 펼치기 전에, 차례는 펼친 뒤에 읽는다. 읽은 것은 이 기기에 적어 둔다 */
@@ -97,10 +98,10 @@ const eds=()=>B.eds.map(e=>el('a',e.id==B.id?{href:'#','aria-current':'true',on:
 document.querySelector('#bar .eds')?.append(...eds());
 function panel(){const t=$('#toc');t.textContent='';if(B.eds.length)t.append(el('nav',{class:'seg eds','aria-label':'판본'},...eds()));const row=(k,x,sub)=>el('a',{href:'#'+k,'data-k':k,'data-go':k[0]=='x'||k[0]=='P'?null:k,class:sub&&'sub'},el('i',{},x.n||''),el('b',{},x.ko||x.en),el('small',{},num(x.p)>=1?String(num(x.p)):'')) ;
   const ext=(x,k)=>{const a=row(k,x);a.addEventListener('click',e=>{e.preventDefault();jump(x);toc(false);follow(k)});return a};
-  for(const x of(B.extra||[]).filter(x=>x.p<1))t.append(ext(x,'x'+x.p));
+  for(const x of(B.extra||[]).filter(x=>num(x.p)<1))t.append(ext(x,'x'+x.p));
   if(B.plain)t.append(el('h1',{},B.name),B.outline?.length?'':el('p',{class:'none'},B.outline?'이 PDF에는 차례가 들어 있지 않습니다. 위의 쪽 번호로 옮겨 가세요.':'차례를 읽고 있습니다.'),B.made?el('p',{class:'none'},'PDF에 차례가 없어서 책 앞의 차례 쪽을 읽어 만들었습니다.'):'',...(B.outline||[]).map(x=>row(x.k,x,x.lv>1)));if(B.plain)t.querySelectorAll('a[data-k]').forEach((a,i)=>a.classList.add('l'+B.outline[i].lv));
-  for(const c of B.toc){t.append(el('h2',{},el('i',{},c.n),c.ko));for(const s of c.secs){t.append(row('s'+s.n,s));for(const u of s.subs||[])t.append(row('s'+u.n,u,true))}if(c.probsat)t.append(ext({ko:'연습문제',...c.probsat},'P'+c.n))}
-  const R=(B.extra||[]).filter(x=>x.p>=1);if(R.length){t.append(el('h2',{},el('i',{},''),'책 뒤'));for(const x of R)t.append(ext(x,'x'+x.p))}
+  for(const c of B.toc){t.append(el('h2',{},el('i',{},c.n),c.ko));for(const s of c.secs){t.append(row('s'+sid(s),s));for(const u of s.subs||[])t.append(row('s'+sid(u),u,true))}if(c.probsat)t.append(ext({ko:'연습문제',...c.probsat},'P'+c.n))}
+  const R=(B.extra||[]).filter(x=>num(x.p)>=1);if(R.length){t.append(el('h2',{},el('i',{},''),'책 뒤'));for(const x of R)t.append(ext(x,'x'+x.p))}
   t.append(el('div',{class:'file'}));fileLine()}panel();
 function toc(on=$('#toc').hidden){$('#toc').hidden=!on;$('#btoc').setAttribute('aria-expanded',on);if(on){finder(false);$('#toc [data-k][aria-current]')?.scrollIntoView({block:'center'})}}
 $('#btoc').onclick=()=>toc();$('#where').onclick=()=>toc();
@@ -135,10 +136,10 @@ function results(){const q=$('#fq').value.trim(),R=[],add=(i,b,s,f)=>R.push(el('
     if(/^\d+$/.test(r)&&(!k||k=='p')&&+r>=1&&+r+shift()+B.off<=B.pages)add('쪽',`책 ${r}쪽`,'',go('p'+(+r+shift())));
     if(B.plain&&/^\d+$/.test(r)&&(!k||k=='s')&&T['c'+r])add('장',`${r} ${T['c'+r].en}`,pl(T['c'+r].p),go('c'+r));if(/^\d+(\.\d+)*[a-z]?$/.test(r))for(const p of['s','e','f','t','q','thm','lem','def','eg'])if((!k||k==p)&&T[p+r])add(NAME[p],p=='s'?`${r} ${T['s'+r].ko||T['s'+r].en}`:p=='q'&&pn(r)&&B.titles?.[pn(r)]?`${r} ${bare(B.titles[pn(r)]||'')}`:lab(p+r).replace(/^\S+ /,''),pl(T[p+r].p),go(p+r));
     const l=q.toLowerCase();if(l.length>1&&!/^[\d.() ]+$/.test(l)){let n=0;for(const x of LIST)if(n<7&&((x.ko||'').toLowerCase().includes(l)||(x.en||'').toLowerCase().includes(l))){n++;add(x.n?x.n+'절':'',x.ko||x.en,pl(x.p),()=>{jump(T[x.k]||x);if(phone.matches)finder(false)})}
-      n=0;if(B.titles)for(const q of PROBS){const a=q.n,t=bare(B.titles[pn(a)]||'');if(n<5&&t.toLowerCase().includes(l)){n++;add('문제',`${a} ${t}`,T['q'+a].p+'쪽',go('q'+a))}}
+      n=0;if(B.titles)for(const q of PROBS){const a=q.n,t=bare(B.titles[pn(a)]||'');if(n<5&&t.toLowerCase().includes(l)){n++;add('문제',`${a} ${t}`,pl(T['q'+a].p),go('q'+a))}}
       if(!B.scan){const ko=/[가-힣]/.test(l);let hits=ko?G.filter(g=>g[1].includes(q)).sort((a,b)=>a[1].length-b[1].length).slice(0,5):[];for(const g of hits)for(const w of g[0].split(' / ').slice(0,1))add('본문',`${w} (${g[1]})`,'찾기',()=>search(w.replace(/-/g,'–'),w));if((!ko||B.plain)&&l.length>1)R.unshift(el('li',{},el('button',{on:{click:()=>search(q)}},el('i',{},'본문'),el('b',{},`“${q}”`),el('small',{},'찾기'))))}}
-    if(!R.length)R.push(el('li',{class:'no'},B.scan?'이 PDF는 스캔본이라 본문 글자는 찾을 수 없습니다. 번호나 절 제목으로 찾아 주세요.':/[가-힣]/.test(q)?'용어표와 제목에 없는 말입니다. 영어로 적으면 본문에서 찾습니다.':'찾은 것이 없습니다.'))}
-  else R.push(el('li',{class:'no'},B.plain?B.scan?'이 PDF는 스캔본이라 쪽 번호와 차례의 제목으로만 찾습니다.':'본문의 낱말, 쪽 번호, 차례의 제목을 찾습니다.':B.scan?'번호(2.3, 문제 1.5)와 절 제목으로 찾습니다.':'번호(3.24, 문제 5.12, 그림 4.3), 절 제목, 한글 용어, 영어 본문을 찾습니다.'));
+    if(!R.length)R.push(el('li',{class:'no'},B.scan?'이 PDF는 스캔본이라 본문 글자는 찾을 수 없습니다. 번호나 절 제목으로 찾아 주세요.':/[가-힣]/.test(q)?(B.bare?'제목':'용어표와 제목')+'에 없는 말입니다. 영어로 적으면 본문에서 찾습니다.':'찾은 것이 없습니다.'))}
+  else R.push(el('li',{class:'no'},B.plain?B.scan?'이 PDF는 스캔본이라 쪽 번호와 차례의 제목으로만 찾습니다.':'본문의 낱말, 쪽 번호, 차례의 제목을 찾습니다.':B.scan?'번호(2.3, 문제 1.5)와 절 제목으로 찾습니다.':B.bare?'문제 번호(문제 5.3), 쪽 번호, 절 제목, 본문의 영어 낱말을 찾습니다.':'번호(3.24, 문제 5.12, 그림 4.3), 절 제목, 한글 용어, 영어 본문을 찾습니다.'));
   $('#fr').replaceChildren(...R)}
 $('#fq').addEventListener('input',()=>{tried='';results()});$('#fq').addEventListener('keydown',e=>{if(e.key!='Enter'||e.isComposing)return;e.preventDefault();if(term&&tried==$('#fq').value)step(e.shiftKey?-1:1);else $('#fr button')?.click()});
 let alt='';function search(q,q2=''){if(!V)return;term=q;alt=q2!=q?q2:'';tried=$('#fq').value;$('#fn').hidden=false;$('#fc').textContent='찾는 중';const a=spot();history.replaceState({p:a.p,f:a.f},'');history.pushState({},'');back(a);ask('')}
@@ -162,20 +163,21 @@ function probs(){const box=$('#prob'),y=box.scrollTop;const c=B.toc.find(c=>c.n=
   box.replaceChildren(el('div',{class:'ph'},sel,lang,B.book&&el('a',{class:'bk',href:B.book,target:'_blank',rel:'noopener'},'풀이집 PDF')),...(c.probs||[]).map(q=>{const m=pn(q.n),on=popen==q.n;
     return el('section',{class:`pr${on?' open':''}${curq==q.n?' now':''}`,'data-n':q.n},el('div',{class:'pt'},el('button',{'aria-expanded':String(on),on:{click:()=>{popen=on?null:q.n;probs()}}},el('i',{},q.n),rich(m&&B.titles?.[m]||'문제 '+q.n)),el('a',{href:'#q'+q.n,'data-go':'q'+q.n,title:'교재의 이 쪽으로'},pl(q.p))),on?problem(q,m):null)}));box.scrollTop=y;qaAll()}
 const PT=(k,l)=>k=='all'?(l=='ko'?'풀이':'Solution'):k=='note'?(l=='ko'?'해설':'Remarks'):`(${k})`;
-function problem(q,m){const n=q.n,l=S.al,A=has(n),b=el('div',{class:'pb'});if(doc)b.append(shot(q));if(m&&(l=='ko'||!doc))b.append(text(m,'q','gist'));if(!A){b.append(el('p',{class:'empty'},'이 문제에 맞는 풀이가 풀이집에 없습니다.'));return b}
+function problem(q,m){const n=q.n,l=S.al,A=has(n),b=el('div',{class:'pb'});if(doc)b.append(shot(q));if(m&&(l=='ko'||!doc))b.append(text(m,'q','gist'));if(!A){b.append(el('p',{class:'empty'},B.wait||'이 문제에 맞는 풀이가 풀이집에 없습니다.'));return b}
   const row=el('div',{class:'row',role:'group','aria-label':'답'}),box=el('div'),N={};const put=v=>{S.open[n]=v;keep();draw();qaAll()},draw=()=>{const O=opened(n),all=O.length==A.length;
     row.replaceChildren(el('button',{class:'btn','aria-pressed':String(all),on:{click:()=>put(all?[]:[...A])}},all?'답 접기':'답 보기'),...(A.length>1?A.map(k=>el('button',{class:'btn','aria-pressed':String(O.includes(k)),'aria-label':PT(k,l)+' 답',on:{click:()=>put(O.includes(k)?O.filter(x=>x!=k):[...O,k])}},PT(k,l))):[]));
     box.replaceChildren(...O.map(k=>N[k]??=el('div',{class:'an'},A.length>1?el('h4',{},PT(k,l)):null,text(m,k))))};draw();b.append(row,box);return b}
 /* 풀이집에서 한 부분: k는 소문항, 'q'는 우리말로 다시 쓴 문제 */
 function text(m,k,cls=''){const l=S.al,a=el('div',{class:'ans book '+cls,lang:l},k=='q'?'':'불러오는 중');a.ready=load(`${B.share||''}ans/${l}/${m}.html`).then(h=>{const t=document.createElement('template');t.innerHTML=B.share?h.replace(/src="ans\//g,`src="${B.share}ans/`):h;const g=t.content.querySelector('.gdefs'),x=t.content.querySelector(`[data-part="${k}"]`);if(!x)return a.remove();if(!document.querySelector(`.gdefs[data-a="${l}${m}"]`)&&g){g.dataset.a=l+m;document.body.append(g)}const f=x.querySelector('p>b:first-child,p>strong:first-child');if(f&&!f.previousSibling?.textContent.trim()&&f.textContent.trim()==`(${k})`){const s=f.nextSibling;if(s?.nodeType==3)s.nodeValue=s.nodeValue.trimStart();f.remove()}a.replaceChildren(...x.childNodes)}).catch(e=>{k=='q'?a.remove():a.textContent=e==401?OUT:'풀이를 불러오지 못했습니다. 다시 눌러 주세요.'});return a}
-/* 문제는 읽는 사람의 PDF에서 그때 오려 온다: 번호가 있는 줄부터 다음 문제 앞까지. 글자 층도 같이 얹으므로 고르고 복사할 수 있다 */
-const SHOT=new Map(),CUT=B.cut||B.crop;let STOP=null,TOP=0;
+/* 문제는 읽는 사람의 PDF에서 그때 오려 온다: 번호가 있는 줄부터 다음 문제 앞까지(색인에 end가 있으면 거기까지, wide면 그림까지 들어가는 폭으로). 글자 층도 같이 얹으므로 고르고 복사할 수 있다 */
+/* 글이 놓인 폭. 왼쪽과 오른쪽 쪽의 여백이 다른 책은 [[짝수 쪽], [홀수 쪽]]이고 두 폭은 같다 */
+const SHOT=new Map(),CUT=B.cut||B.crop,pair=Array.isArray(CUT[0]),cutOf=p=>pair?CUT[p&1]:CUT;let STOP=null,TOP=0;
 function area(q){STOP??=[...PROBS,...B.toc.map(c=>({p:c.p,y:0})),...(B.extra||[]).map(x=>({p:x.p,y:0})),{p:B.pages-B.off+1,y:0}].sort((a,b)=>a.p-b.p||a.y-b.y);TOP||=Math.min(...PROBS.map(x=>x.y))-.006;
-  const e=STOP.find(x=>x.p>q.p||x.p==q.p&&x.y>q.y),R=[[q.p,q.y,e.p==q.p?e.y:1]];for(let p=q.p+1;p<=e.p;p++){const y=p==e.p?e.y:1;if(y>TOP+.02)R.push([p,TOP,y])}return R}
-function shot(q){const box=$('#prob'),cs=getComputedStyle(box),w=Math.round(Math.min(box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),(CUT[1]-CUT[0])*B.sheet[0]*1.5)),had=SHOT.get(q.n);if(had&&had.w==w&&had.doc==doc)return had.el;
+  const e=q.end||STOP.find(x=>x.p>q.p||x.p==q.p&&x.y>q.y),R=[[q.p,q.y,e.p==q.p?e.y:1]];for(let p=q.p+1;p<=e.p;p++){const y=p==e.p?e.y:1;if(y>TOP+.02)R.push([p,TOP,y])}return R}
+function shot(q){const box=$('#prob'),cs=getComputedStyle(box),w=Math.round(Math.min(box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),(cutOf(0)[1]-cutOf(0)[0])*B.sheet[0]*1.5)),had=SHOT.get(q.n);if(had&&had.w==w&&had.doc==doc)return had.el;
   const e=el('div',{class:'shot',style:`min-height:${Math.round(w*.12)}px`});SHOT.set(q.n,{w,doc,el:e});if(SHOT.size>12)SHOT.delete(SHOT.keys().next().value);
-  (async()=>{const P=[];for(const r of area(q))P.push(await cut(r,w));e.style.minHeight='';e.replaceChildren(...P.filter(Boolean))})().catch(x=>{console.warn('문제 오리기',q.n,x);SHOT.delete(q.n);e.remove()});return e}
-async function cut([p,y0,y1],w){const n=p+B.off,g=await doc.getPage(n),v1=g.getViewport({scale:1}),c0=CUT[0],k=w/((CUT[1]-c0)*v1.width),d=Math.min(devicePixelRatio||1,3),r=k*d,H=v1.height*r,a=Math.max(0,y0-.03),b=Math.min(1,y1+.02);
+  (async()=>{const P=[];for(const r of area(q))P.push(await cut(r,w,q.wide));e.style.minHeight='';e.replaceChildren(...P.filter(Boolean))})().catch(x=>{console.warn('문제 오리기',q.n,x);SHOT.delete(q.n);e.remove()});return e}
+async function cut([p,y0,y1],w,wide){const n=p+B.off,g=await doc.getPage(n),v1=g.getViewport({scale:1}),[c0,c1]=wide?B.crop:cutOf(p),k=w/((c1-c0)*v1.width),d=Math.min(devicePixelRatio||1,3),r=k*d,H=v1.height*r,a=Math.max(0,y0-.03),b=Math.min(1,y1+.02);
   const cv=el('canvas');cv.width=Math.round(w*d);cv.height=Math.round((b-a)*H);const cx=cv.getContext('2d',{willReadFrequently:true});await g.render({canvas:cv,canvasContext:cx,viewport:g.getViewport({scale:r,offsetX:-c0*v1.width*r,offsetY:-a*H})}).promise;
   /* 글줄 사이의 빈 줄에서 자른다. 번호의 높이 둘레에서 먹이 가장 적은 줄을 고른다: 줄에 키 큰 식이 있으면 위로 올라가고, 촘촘한 스캔본에서는 첨자의 꼬리를 자르지 않는다 */
   const W=cv.width,N=cv.height,D=new Uint32Array(cx.getImageData(0,0,W,N).data.buffer),C=new Uint16Array(N);for(let i=0;i<N;i++){let c=0;for(let j=i*W,z=j+W;j<z;j++)if((D[j]&255)<150)c++;C[i]=c}
@@ -187,7 +189,7 @@ async function cut([p,y0,y1],w){const n=p+B.off,g=await doc.getPage(n),v1=g.getV
 let pw=0,pt=0;if($('#prob'))new ResizeObserver(()=>{const w=$('#prob').clientWidth;if(!w||w==pw)return;const was=pw;pw=w;if(was&&popen){clearTimeout(pt);pt=setTimeout(probs,250)}}).observe($('#prob'));
 /* 교재의 문제 옆에 놓는 단추. 쪽 여백이 좁으면(휴대폰) "답"만 적는다 */
 const shown=n=>popen==n&&(phone.matches?S.view=='prob':S.side&&S.t=='prob')&&opened(n).length>0;
-function qas(n){const d=dv(n);if(!d||!B.ans)return;d.querySelectorAll('.qa').forEach(x=>x.remove());const c=B.crop[1],slim=(1-c)*d.clientWidth<58||d.clientWidth>vc.clientWidth+2;for(const q of PROBS)if(q.p+B.off==n&&has(q.n)){const on=shown(q.n);d.append(el('button',{class:slim?'qa slim':'qa','aria-pressed':String(on),'aria-label':`문제 ${q.n} ${on?'답 접기':'답 보기'}`,style:`left:${c*100}%;top:${((q.y+.0095)*100).toFixed(2)}%`,on:{click:()=>reveal(q.n)}},slim?'답':on?'답 접기':'답 보기'))}}
+function qas(n){const d=dv(n);if(!d||!B.ans)return;d.querySelectorAll('.qa').forEach(x=>x.remove());const[c0,c1]=pair?cutOf(n-B.off):[0,B.crop[1]],left=c0>1-c1,c=left?c0:c1,room=left?c0:1-c1,slim=room*d.clientWidth<58||d.clientWidth>vc.clientWidth+2;for(const q of PROBS)if(q.p+B.off==n&&has(q.n)){const on=shown(q.n);d.append(el('button',{class:'qa'+(slim?' slim':'')+(left?' left':pair?' right':''),'aria-pressed':String(on),'aria-label':`문제 ${q.n} ${on?'답 접기':'답 보기'}`,style:`left:${c*100}%;top:${((q.y+.0095)*100).toFixed(2)}%`,on:{click:()=>reveal(q.n)}},slim?'답':on?'답 접기':'답 보기'))}}
 const qaAll=()=>{if(V?.pagesCount)for(const v of V.getCachedPageViews?[...V.getCachedPageViews()]:[])qas(v.id)};
 function reveal(n){if(shown(n)){S.open[n]=[];keep();probs();return}want=n;S.open[n]=[...has(n)];if(!S.side)side(true);tab('prob')}
 /* 메모 */
@@ -225,7 +227,7 @@ const inTL=n=>(n?.nodeType==1?n:n?.parentElement)?.closest?.('.textLayer');let p
 /* PDF 글자 층은 토막과 줄로 되어 있다. 줄을 이어 문단으로 만들고, 붙임표로 갈린 낱말을 잇고, 첨자는 ^와 _로 적는다 */
 /* 쪽을 미리 읽어 둔다: 글자 자리에서 식을 LaTeX로 되살리려고 (tex.js) */
 const PG=new Map();let GT=null;
-async function look(n){if(B.scan||B.plain||!doc||PG.has(n))return PG.get(n);try{GT??=fetch('glyphs.json',{credentials:'same-origin'}).then(r=>r.json()).then(j=>(j.hy=new Set(j.hy),j)).catch(()=>null);const G=await GT;if(!G)return;const raw=await rawPage(await doc.getPage(n),L.OPS);if(raw.g.length>40&&raw.g.filter(g=>G.f[g[0]]).length<raw.g.length*.8)return;const v={B:blocks(raw,G,n-B.off),hy:G.hy,w:B.sheet[0]};PG.set(n,v);if(PG.size>14)PG.delete(PG.keys().next().value);return v}catch(e){console.warn('쪽 읽기',n,e)}}
+async function look(n){if(B.scan||B.plain||B.bare||!doc||PG.has(n))return PG.get(n);try{GT??=fetch('glyphs.json',{credentials:'same-origin'}).then(r=>r.json()).then(j=>(j.hy=new Set(j.hy),j)).catch(()=>null);const G=await GT;if(!G)return;const raw=await rawPage(await doc.getPage(n),L.OPS);if(raw.g.length>40&&raw.g.filter(g=>G.f[g[0]]).length<raw.g.length*.8)return;const v={B:blocks(raw,G,n-B.off),hy:G.hy,w:B.sheet[0]};PG.set(n,v);if(PG.size>14)PG.delete(PG.keys().next().value);return v}catch(e){console.warn('쪽 읽기',n,e)}}
 function bookText(r){const P=[];let hy;for(const tl of document.querySelectorAll('.textLayer')){if(!r.intersectsNode(tl))continue;const pg=PG.get(+tl.closest('.page').dataset.pageNumber);if(!pg)return null;hy=pg.hy;const o=tl.getBoundingClientRect(),k=pg.w/o.width,R=[],w=document.createTreeWalker(tl,4);
     for(let n;n=w.nextNode();){if(!r.intersectsNode(n)||n.parentElement.matches('a'))continue;const a=n==r.startContainer?r.startOffset:0,b=n==r.endContainer?r.endOffset:n.length;if(a>=b)continue;const q=document.createRange();q.setStart(n,a);q.setEnd(n,b);for(const c of q.getClientRects())if(c.width>.5)R.push([(c.left-o.left)*k-.6,(c.right-o.left)*k+.6,(c.top-o.top)*k-1.5,(c.bottom-o.top)*k+1.5])}
     const hit=n=>{const x=(n.x0+n.x1)/2,y=n.k=='X'?(n.top+n.bot)/2:n.y-n.s*.25;return R.some(q=>x>=q[0]&&x<=q[1]&&y>=q[2]&&y<=q[3])};P.push({B:pg.B,hit})}
