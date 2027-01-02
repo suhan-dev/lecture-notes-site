@@ -2,8 +2,9 @@
 (function () {
   "use strict";
   var en = document.documentElement.lang === "en", next = document.querySelector("#next ol"), soon = document.querySelector(".soon ol[data-max]");
+  function day(t) { return Math.floor((t + 324e5) / 864e5); }
   function left(ms) {
-    var m = Math.floor(ms / 6e4), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    var m = Math.floor(ms / 6e4), h = Math.floor(m / 60), now = Date.now(), d = day(now + ms) - day(now); // days as on a calendar in Korea
     if (ms <= 0) return en ? "over" : "지남";
     if (h >= 48) return en ? d + " days left" : d + "일 남음";
     if (h >= 2) return en ? h + " hours left" : h + "시간 남음";
